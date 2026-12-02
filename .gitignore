@@ -1,0 +1,46 @@
+# Unity generated folders
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Local editor and verification output
+/.codex-checks/
+/.vs/
+/.idea/
+/.vscode/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.log
+*.tmp
+sysinfo.txt
+
+# Local credentials and OS metadata
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Unity generated crash and build artifacts
+*.apk
+*.aab
+*.unitypackage
+/crashlytics-build.properties

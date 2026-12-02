@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/PulseDuel_Riftworks.unity
+    guid: 4426c25c2c452264294b4529c8b51b24
+  - enabled: 1
+    path: Assets/Scenes/PulseDuel_Expanded.unity
+    guid: 057524d04cbff554cb417779917277a9
+  - enabled: 1
+    path: Assets/Scenes/PulseDuel.unity
+    guid: 90cbde05918a95a4b9493d639f221625
+  - enabled: 1
+    path: Assets/Scenes/SampleScene.unity
+    guid: 99c9720ab356a0642a771bea13969a05
+  m_configObjects:
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
