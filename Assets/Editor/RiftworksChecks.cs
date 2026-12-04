@@ -28,19 +28,20 @@ namespace PulseDuel.Editor
                     NavMesh.CalculatePath(ArenaBuilder.PlayerSpawn, sample.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete,
                     "AI route reaches room or rooftop " + point);
             }
-            var ray = new Ray(new Vector3(-12, 1.6f, 0), Vector3.right);
+            var ray = new Ray(new Vector3(-12, 1.6f, 2.5f), Vector3.right);
             check(PassagePlacementSolver.Solve(ray, PassageDirection.Opposite, body, 12, 4, out var through, out _),
                 "Central building wall supports a safe outside-to-room shortcut");
-            check(PassagePlacementSolver.Solve(ray, PassageDirection.Up, body, 12, 4, out var up, out _) && up.ExitFeet.y > 4.9f,
-                "Central wall supports upward shortcut to five-metre roof");
-            check(PassagePlacementSolver.Solve(new Ray(new Vector3(4, 1.6f, -2), Vector3.up), PassageDirection.Aim, body, 12, 4, out var ceiling, out _) &&
-                ceiling.ExitFeet.y > 2.3f && ceiling.ExitFeet.y < 2.6f, "Ground-floor ceiling passage reaches the new second floor");
-            check(PassagePlacementSolver.Solve(new Ray(new Vector3(4, 4, -2), Vector3.up), PassageDirection.Aim, body, 12, 4, out var roof, out _) && roof.ExitFeet.y > 4.9f,
-                "Second-floor ceiling passage reaches central roof");
-            foreach (var point in new[] { new Vector3(3, 2.5f, -2), new Vector3(0, 2.5f, -7) })
-                check(NavMesh.SamplePosition(point, out var upper, .5f, NavMesh.AllAreas) && upper.position.y > 2.3f &&
+            check(PassagePlacementSolver.Solve(ray, PassageDirection.Up, body, 12, 4, out var up, out _) && up.ExitFeet.y > 3.1f && up.ExitFeet.y < 3.4f,
+                "Central wall supports upward shortcut to second-floor terrace");
+            check(PassagePlacementSolver.Solve(new Ray(new Vector3(3, 1.6f, .5f), Vector3.up), PassageDirection.Aim, body, 12, 4, out var ceiling, out _) &&
+                ceiling.ExitFeet.y > 3.1f && ceiling.ExitFeet.y < 3.4f, "Ground-floor ceiling passage reaches the new second floor");
+            check(PassagePlacementSolver.Solve(new Ray(new Vector3(3, 4.8f, .5f), Vector3.up), PassageDirection.Aim, body, 12, 4, out var roof, out _) && roof.ExitFeet.y > 6.3f && roof.ExitFeet.y < 6.6f,
+                "Second-floor ceiling passage reaches third floor");
+            foreach (var point in new[] { new Vector3(3, 3.24f, .5f), new Vector3(0, 3.24f, -6) })
+                check(NavMesh.SamplePosition(point, out var upper, .5f, NavMesh.AllAreas) && upper.position.y > 3.1f &&
                     NavMesh.CalculatePath(ArenaBuilder.PlayerSpawn, upper.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete,
                     "AI can use interior stairs to reach second floor or balcony " + point);
+            check(PassagePlacementSolver.Solve(new Ray(new Vector3(-3.5f,1.6f,-1),Vector3.right),PassageDirection.Opposite,body,12,4,out through,out _), "Ground phase partition supports the detour shortcut");
             bool route = NavMesh.SamplePosition(through.EntryFeet, out var entry, .6f, NavMesh.AllAreas) &&
                 NavMesh.SamplePosition(through.ExitFeet, out var exit, .6f, NavMesh.AllAreas) &&
                 NavMesh.CalculatePath(entry.position, exit.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete;

@@ -125,7 +125,7 @@ namespace PulseDuel
             if (enemy != null) { enemy.CombatEnabled = playing; if (!playing) enemy.StopMoving(); }
         }
         void OnApplicationFocus(bool focused)
-        { if (!focused && Player != null && State == GameState.Playing) SetState(GameState.Paused); }
+        { if (!Application.isBatchMode && !focused && Player != null && State == GameState.Playing) SetState(GameState.Paused); }
         void Unsubscribe()
         {
             if (PlayerHealth != null) PlayerHealth.Died -= OnPlayerDeath;

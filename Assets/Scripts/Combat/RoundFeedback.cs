@@ -12,6 +12,7 @@ namespace PulseDuel
         int nextTracer, nextBurst;
         Material material;
         public CombatAudio Audio { get; private set; }
+        public BulletImpactMarks BulletMarks { get; private set; }
         public bool Paused { get; private set; }
         public bool ShaderReady => material != null && material.shader.isSupported;
         public int ImpactCount { get; private set; }
@@ -60,6 +61,7 @@ namespace PulseDuel
                 bursts[i] = particles;
             }
             Audio = gameObject.AddComponent<CombatAudio>();
+            BulletMarks = gameObject.AddComponent<BulletImpactMarks>(); BulletMarks.Initialize();
         }
         public void Tracer(Vector3 start, Vector3 end, Color color)
         {

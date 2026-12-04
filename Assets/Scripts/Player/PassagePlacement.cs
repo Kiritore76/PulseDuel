@@ -16,6 +16,7 @@ namespace PulseDuel
     }
     public static class PassagePlacementSolver
     {
+        public const float SurfaceOffset = .105f;
         public static bool Solve(Ray aim, PassageDirection mode, CharacterController body, float range, float thickness,
             out PassagePlacement placement, out string error) => Solve(aim, mode, new PassageShape(body), range, thickness, out placement, out error);
         public static bool Solve(Ray aim, PassageDirection mode, PassageShape shape, float range, float thickness,
@@ -78,7 +79,7 @@ namespace PulseDuel
         public static Vector3 PortalCenter(Vector3 feet, Vector3 surface, Vector3 normal)
         {
             var center = normal.y > .7f ? feet : feet + Vector3.up;
-            return center - normal * Vector3.Dot(center - surface, normal) + normal * .035f;
+            return center - normal * Vector3.Dot(center - surface, normal) + normal * (Mathf.Abs(normal.y)>.7f?.06f:SurfaceOffset);
         }
     }
 }

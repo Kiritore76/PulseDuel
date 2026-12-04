@@ -51,7 +51,7 @@ namespace PulseDuel
             if (Time.deltaTime > 0)
                 recoil = Vector2.SmoothDamp(recoil, Vector2.zero, ref recoilVelocity, recoilReturnTime,
                     Mathf.Infinity, Time.deltaTime);
-            bool lookActive = CanControl && View != null && Cursor.lockState == CursorLockMode.Locked;
+            bool lookActive = CanControl && View != null && (Application.isBatchMode || Cursor.lockState == CursorLockMode.Locked);
             if (!lookActive) { if (Time.deltaTime > 0) PlanarSpeed = 0; lookWasActive = false; UpdateViewMotion(); return; }
             SetCrouching(FpsInput.Crouch);
             // 刚锁定鼠标时系统可能把指针移动到窗口中心，丢弃这一帧 delta。

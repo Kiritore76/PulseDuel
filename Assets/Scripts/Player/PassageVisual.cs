@@ -20,7 +20,9 @@ namespace PulseDuel
             visual.mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
             visual.mesh.RecalculateBounds();
             go.AddComponent<MeshFilter>().sharedMesh = visual.mesh;
-            visual.material = new Material(Resources.Load<Shader>("VoidPassage"));
+            var shader=Resources.Load<Shader>("VoidPassage");
+            if(shader==null) throw new System.InvalidOperationException("Missing Resources/VoidPassage.shader");
+            visual.material = new Material(shader) { name="Rift surface (instance)" };
             var renderer = go.AddComponent<MeshRenderer>(); renderer.sharedMaterial = visual.material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
@@ -35,11 +37,16 @@ namespace PulseDuel
             Mathf.Abs(Vector3.Dot(normal, Vector3.up)) > .95f ? Vector3.forward : Vector3.up);
         public void SetPose(Vector3 position, Vector3 normal)
         { transform.SetPositionAndRotation(position, SurfaceRotation(normal)); }
-        public void SetPreview(bool valid)
+        public void SetPreview(bool valid, bool throughWalls = false)
         {
-            material.SetColor("_Tint", valid ? new Color(.35f, 1, 1, .35f) : new Color(1, .08f, .02f, .5f));
-            material.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+            material.SetColor("_Tint", valid ? new Color(.25f, .9f, 1, .8f) : new Color(1, .12f, .035f, .85f));
+            material.SetFloat("_Preview",1); material.SetFloat("_Ghost",throughWalls?1:0);
+            material.SetInt("_ZTest", (int)(throughWalls?UnityEngine.Rendering.CompareFunction.Always:UnityEngine.Rendering.CompareFunction.LessEqual));
         }
-        void OnDestroy() { if (material != null) Destroy(material); if (mesh != null) Destroy(mesh); }
+        void OnDestroy()
+        {
+            if(Application.isPlaying) { if(material!=null) Destroy(material); if(mesh!=null) Destroy(mesh); }
+            else { if(material!=null) DestroyImmediate(material); if(mesh!=null) DestroyImmediate(mesh); }
+        }
     }
 }

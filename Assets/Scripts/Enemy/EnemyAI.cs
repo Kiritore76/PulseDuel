@@ -128,6 +128,7 @@ namespace PulseDuel
                 end = hit.point;
                 if (hit.collider.GetComponentInParent<Health>() == target) target.TakeDamage(Hitbox.ScaleDamage(hit.collider, damage));
                 CombatEffects.Impact(hit.point, hit.normal, false);
+                if (!Definition.IsMelee) CombatEffects.BulletMark(hit);
             }
             if (!Definition.IsMelee) CombatEffects.Tracer(origin, end, new Color(1, .35f, .08f));
         }

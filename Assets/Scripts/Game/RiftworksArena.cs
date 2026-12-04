@@ -64,7 +64,7 @@ namespace PulseDuel
             sun.intensity = 1.8f; sun.shadows = LightShadows.Soft;
             RenderSettings.ambientLight = new Color(.4f, .46f, .55f);
             StabilizeRoofs(root);
-            CentralSecondFloor.Ensure(root, metal, wall, cover, cyan);
+            CentralTower.Ensure(root, metal, wall, cover, cyan);
         }
         // 修正旧场景中屋面/墙顶共面产生的深度争夺；标记保证不会累计抬高。
         public static bool StabilizeRoofs(Transform root)

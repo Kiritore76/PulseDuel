@@ -8,8 +8,8 @@ namespace PulseDuel
         public const float Width = 72, Depth = 64;
         public static readonly Vector3 PlayerSpawn = new Vector3(-26, .1f, -23);
         public static readonly Vector3 EnemySpawn = new Vector3(26, .1f, 23);
-        public static readonly Vector3 WestHighPoint = new Vector3(-13, 5.2f, 1.5f);
-        public static readonly Vector3 EastHighPoint = new Vector3(13, 5.2f, -1.5f);
+        public static readonly Vector3 WestHighPoint = new Vector3(-13, 6.45f, 1.5f);
+        public static readonly Vector3 EastHighPoint = new Vector3(13, 6.45f, -1.5f);
         public static bool ContainsFeet(Vector3 feet, float margin) =>
             Mathf.Abs(feet.x) < Width * .5f - .5f - margin && Mathf.Abs(feet.z) < Depth * .5f - .5f - margin && feet.y >= 0 && feet.y < 12;
         public Transform Environment => transform.Find("Arena Environment");
@@ -78,12 +78,21 @@ namespace PulseDuel
             var root = new GameObject("Arena Environment").transform;
             root.SetParent(transform, false);
             RiftworksArena.Build(root, floor, wall, cover, cyan, metal);
+            ArenaArt.Apply(root);
+            ArenaDetailPass.Apply(root);
+            ArenaGraffiti.Apply(root);
+            ArenaRenderPolish.Ensure(root);
         }
         public bool EnsureLayoutUpgrades()
         {
             EnsureMaterials();
             bool changed = RiftworksArena.StabilizeRoofs(Environment);
-            changed |= CentralSecondFloor.Ensure(Environment, metal, wall, cover, cyan);
+            changed |= CentralTower.Ensure(Environment, metal, wall, cover, cyan);
+            changed |= ArenaArt.Apply(Environment);
+            changed |= ArenaDetailPass.Apply(Environment);
+            changed |= ArenaGraffiti.Apply(Environment);
+            ArenaArt.ConfigureLighting(Environment);
+            changed |= ArenaRenderPolish.Ensure(Environment);
             return changed;
         }
         void RotatedBox(string name, Transform parent, Vector3 position, Vector3 scale, float yaw)
@@ -134,7 +143,9 @@ namespace PulseDuel
             var view = cameraObject.AddComponent<Camera>();
             view.fieldOfView = 75; view.nearClipPlane = .05f; view.farClipPlane = 150;
             view.clearFlags = CameraClearFlags.SolidColor;
-            view.backgroundColor = new Color(.12f, .2f, .29f);
+            view.backgroundColor = new Color(.065f, .12f, .17f);
+            view.farClipPlane = 300;
+            ArenaAtmosphere.Camera(view);
             cameraObject.AddComponent<AudioListener>();
             var player = go.AddComponent<FirstPersonController>();
             player.Initialize(view);
@@ -179,4 +190,3 @@ namespace PulseDuel
         }
     }
 }
-

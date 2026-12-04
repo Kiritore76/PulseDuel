@@ -19,6 +19,7 @@ namespace PulseDuel
         {
             if (Feedback != null) Feedback.Tracer(start, end, color);
         }
+        public static void BulletMark(RaycastHit hit) { if(Feedback!=null && !Feedback.Paused) Feedback.BulletMarks.Add(hit); }
         public static void Impact(Vector3 point, Vector3 normal, bool enemy, bool shielded = false)
         {
             if (Feedback != null) Feedback.Impact(point, normal, enemy, shielded);

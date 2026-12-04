@@ -65,7 +65,7 @@ namespace PulseDuel
             if (entrance != null && !Active) ClosePortals();
             // 时间锁 + 离开出口后重新接近，防止角色站着被自动来回传送。
             if (blockedSide >= 0 && Vector3.Distance(transform.position, blockedSide == 0 ? EntryFeet : ExitFeet) > entryRadius + .5f) blockedSide = -1;
-            if (Cursor.lockState != CursorLockMode.Locked) { CancelAim(); return; }
+            if (!Application.isBatchMode && Cursor.lockState != CursorLockMode.Locked) { CancelAim(); return; }
             var aim = new Ray(player.View.transform.position, player.View.transform.forward);
             if (FpsInput.Ability) BeginAim(aim);
             if (IsAiming)
@@ -97,7 +97,7 @@ namespace PulseDuel
             {
                 if (previewEntry == null) previewEntry = PassageVisual.Create(owner, preview.EntrySurface, preview.EntryNormal, true);
                 var center = previewValid ? PassagePlacementSolver.PortalCenter(preview.EntryFeet, preview.EntrySurface, preview.EntryNormal) :
-                    preview.EntrySurface + preview.EntryNormal * .04f;
+                    preview.EntrySurface + preview.EntryNormal * PassagePlacementSolver.SurfaceOffset;
                 previewEntry.SetPose(center, preview.EntryNormal);
                 previewEntry.SetPreview(previewValid); previewEntry.gameObject.SetActive(true);
             }
@@ -106,7 +106,7 @@ namespace PulseDuel
             {
                 if (previewExit == null) previewExit = PassageVisual.Create(owner, preview.ExitSurface, preview.ExitNormal, true);
                 previewExit.SetPose(PassagePlacementSolver.PortalCenter(preview.ExitFeet, preview.ExitSurface, preview.ExitNormal), preview.ExitNormal);
-                previewExit.SetPreview(true); previewExit.gameObject.SetActive(true);
+                previewExit.SetPreview(true, true); previewExit.gameObject.SetActive(true);
             }
             else if (previewExit != null) previewExit.gameObject.SetActive(false);
         }

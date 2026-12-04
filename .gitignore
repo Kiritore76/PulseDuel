@@ -44,3 +44,6 @@ Desktop.ini
 *.aab
 *.unitypackage
 /crashlytics-build.properties
+
+# Local document generation intermediates
+/tmp/

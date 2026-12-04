@@ -62,19 +62,19 @@ namespace PulseDuel.Editor
                     game.SelectWeapon(WeaponKind.Rifle); game.Player.CanControl = false;
                     game.EnemyHealth.GetComponent<EnemyAI>().CombatEnabled = false;
                     var env = game.GetComponent<ArenaBuilder>().Environment;
-                    foreach (var name in new[] { "Central Relay", "West Hangar", "East Hangar" })
+                    foreach (var name in new[] { "West Hangar", "East Hangar" })
                     {
                         var group = env.Find(name);
                         float roof = group.Find("Roof Slab").GetComponent<Collider>().bounds.max.y;
                         float wall = group.Find("West Shell").GetComponent<Collider>().bounds.max.y;
                         Check(roof > wall + .05f, "Roof surface is separated from coplanar wall tops: " + name);
                     }
-                    var ray = new Ray(new Vector3(-12, 1.6f, 0), Vector3.right);
+                    var ray = new Ray(new Vector3(-12, 1.6f, 2.5f), Vector3.right);
                     var body = game.Player.GetComponent<CharacterController>();
                     Check(PassagePlacementSolver.Solve(ray, PassageDirection.Up, body, 12, 4, out var placement, out _) &&
                         placement.ExitFeet.x > -9.3f && PassagePlacementSolver.StableSupport(placement.ExitFeet, new PassageShape(body)),
                         "Upward exit is inset from ledge with four stable support samples");
-                    game.Player.Teleport(new Vector3(-12, .04f, 0), Vector3.right);
+                    game.Player.Teleport(new Vector3(-12, .04f, 2.5f), Vector3.right);
                     var hud = game.GetComponentInChildren<AbilityHud>(true); hud.Refresh();
                     Check(hud.DisplayedCharge == 1 && hud.GetComponentsInChildren<Text>(true).Length == 1 && hud.GetComponentInChildren<Text>(true).text == "Q",
                         "Q slot uses graphical charge ring with only a static key label");
@@ -90,8 +90,8 @@ namespace PulseDuel.Editor
                 else if (phase == 1)
                 {
                     if (Time.time < until) return;
-                    Check(!game.Passage.IsTransiting && game.Player.transform.position.y > 5 && game.Player.View.transform.localPosition.y > 1.55f,
-                        "Real CharacterController arrives on roof with standing camera");
+                    Check(!game.Passage.IsTransiting && game.Player.transform.position.y > 3.1f && game.Player.View.transform.localPosition.y > 1.55f,
+                        "Real CharacterController arrives on terrace with standing camera");
                     minEye = maxEye = game.Player.View.transform.position.y;
                     previousTint = game.Passage.TransitFlash; maxTintStep = 0;
                     until = Time.time + 1.6f; phase = 2;
@@ -102,7 +102,7 @@ namespace PulseDuel.Editor
                     minEye = Mathf.Min(minEye, eye); maxEye = Mathf.Max(maxEye, eye);
                     maxTintStep = Mathf.Max(maxTintStep, Mathf.Abs(game.Passage.TransitFlash - previousTint)); previousTint = game.Passage.TransitFlash;
                     if (Time.time < until) return;
-                    Check(maxEye - minEye < .06f && game.Player.transform.position.y > 5 && !game.Passage.IsTransiting,
+                    Check(maxEye - minEye < .06f && game.Player.transform.position.y > 3.1f && !game.Passage.IsTransiting,
                         "Roof camera remains stable under live gravity without repeated transit");
                     Check(maxTintStep < .15f, "Exit screen tint fades without repeated brightness jumps");
                     var hud = game.GetComponentInChildren<AbilityHud>(true); hud.Refresh(); savedCharge = hud.DisplayedCharge;
@@ -195,4 +195,3 @@ namespace PulseDuel.Editor
         }
     }
 }
-

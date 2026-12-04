@@ -136,6 +136,7 @@ namespace PulseDuel
                 var region = Hitbox.RegionOf(hit.collider);
                 hit.collider.GetComponentInParent<IDamageable>()?.TakeDamage(Hitbox.ScaleDamage(hit.collider, damage));
                 CombatEffects.Impact(hit.point, hit.normal, hitEnemy, armorBefore > 0);
+                if (!Definition.IsMelee) CombatEffects.BulletMark(hit);
                 if (hitEnemy)
                 {
                     float armorDamage = armorBefore - (target.Shield != null ? target.Shield.Current : 0);

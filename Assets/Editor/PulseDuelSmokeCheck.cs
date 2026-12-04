@@ -373,5 +373,3 @@ namespace PulseDuel.Editor
         }
     }
 }
-
-

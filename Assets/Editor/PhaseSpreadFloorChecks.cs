@@ -60,8 +60,8 @@ namespace PulseDuel.Editor
                     var env = game.GetComponent<ArenaBuilder>().Environment;
                     Check(env.Find("Central Relay/Second Floor Layout") != null, "Central building contains the new second-floor layout");
                     var path = new NavMeshPath();
-                    foreach (var point in new[] { new Vector3(3, 2.5f, -2), new Vector3(0, 2.5f, -7) })
-                        Check(NavMesh.SamplePosition(point, out var sample, .5f, NavMesh.AllAreas) && sample.position.y > 2.3f &&
+                    foreach (var point in new[] { new Vector3(3, 3.24f, .5f), new Vector3(0, 3.24f, -6) })
+                        Check(NavMesh.SamplePosition(point, out var sample, .5f, NavMesh.AllAreas) && sample.position.y > 3.1f &&
                             NavMesh.CalculatePath(ArenaBuilder.PlayerSpawn, sample.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete,
                             "NavMesh route reaches upper room or balcony " + point);
                     int count = env.GetComponentsInChildren<Transform>(true).Length;
@@ -112,13 +112,13 @@ namespace PulseDuel.Editor
                 {
                     if (Time.time < until) return;
                     Check(game.Player.PlanarSpeed < .01f && game.Weapon.CurrentSpreadAngle == 0, "Stopping movement restores precise shots");
-                    game.Player.Teleport(new Vector3(-7.85f, .04f, 3.65f), Vector3.right);
+                    game.Player.Teleport(new Vector3(-7.3f, .04f, 2.5f), Vector3.right);
                     Keys(Key.W); until = Time.time + 1.55f; phase = 4;
                 }
                 else if (phase == 4)
                 {
                     if (Time.time < until) return;
-                    Check(game.Player.transform.position.y > 2.3f && game.Player.transform.position.y < 2.55f && game.Player.transform.position.x > -2,
+                    Check(game.Player.transform.position.y > 3.1f && game.Player.transform.position.y < 3.45f && game.Player.transform.position.x > -2,
                         "Real CharacterController walks up the interior stairs onto second floor");
                     Check(game.Player.View.transform.localPosition.y > 1.5f, "Upper-floor headroom preserves normal first-person view");
                     Keys(); game.StartRound(); game.Player.CanControl = false;

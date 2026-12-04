@@ -19,7 +19,9 @@ namespace PulseDuel.Editor
         static int phase;
         static float wait, pausedProgress, pausedDuration;
         static double deadline, pauseUntil;
-        static bool batch;
+        static bool batch, configuredInput, previousBackground;
+        static InputSettings.BackgroundBehavior previousInputBackground;
+        static InputSettings.EditorInputBehaviorInPlayMode previousEditorInput;
         static Vector3 start, pausedPosition;
         static Keyboard testKeyboard, originalKeyboard;
         static Ray Aim => new Ray(start + Vector3.up * 1.5f, Vector3.forward);
@@ -77,6 +79,12 @@ namespace PulseDuel.Editor
                     game = UnityEngine.Object.FindAnyObjectByType<RoundManager>();
                     if (game == null || game.PlayerHealth == null) return;
                     game.SelectWeapon(WeaponKind.Rifle); StopActors(); passage = game.Passage;
+                    previousInputBackground=InputSystem.settings.backgroundBehavior;
+                    previousEditorInput=InputSystem.settings.editorInputBehaviorInPlayMode;
+                    previousBackground=Application.runInBackground; configuredInput=true;
+                    InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+                    InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                    Application.runInBackground=true;
                     start = new Vector3(-31, .04f, -27); game.Player.Teleport(start, Vector3.forward);
                     var mat = game.GetComponent<ArenaBuilder>().MetalMaterial;
                     wall = ArenaBuilder.Box("Passage Test Wall", game.transform, new Vector3(-31, 1.5f, -23.5f), new Vector3(3, 3, 1), mat);
@@ -239,7 +247,7 @@ namespace PulseDuel.Editor
                     Check(passage.CooldownRemaining > 0 && !passage.TryTraverse(), "Portal expiration preserves ability cooldown");
                     FreshRound();
                     originalKeyboard = Keyboard.current;
-                    testKeyboard = InputSystem.AddDevice<Keyboard>("Void Passage Input Check");
+                    testKeyboard = InputSystem.AddDevice<Keyboard>("Void Passage Input Check"); testKeyboard.MakeCurrent();
                     InputSystem.QueueStateEvent(testKeyboard, new KeyboardState(Key.Q));
                     wait = Time.time + .15f; phase = 14;
                 }
@@ -275,7 +283,13 @@ namespace PulseDuel.Editor
         }
         static void Finish(bool success)
         {
-            EditorApplication.update -= Tick; SessionState.SetBool(Pending, false);
+EditorApplication.update -= Tick; SessionState.SetBool(Pending, false);
+            if(configuredInput)
+            {
+                InputSystem.settings.backgroundBehavior=previousInputBackground;
+                InputSystem.settings.editorInputBehaviorInPlayMode=previousEditorInput;
+                Application.runInBackground=previousBackground; configuredInput=false;
+            }
             if (testKeyboard != null) { InputSystem.RemoveDevice(testKeyboard); testKeyboard = null; }
             if (originalKeyboard != null && originalKeyboard.added) originalKeyboard.MakeCurrent();
             Directory.CreateDirectory(".codex-checks"); results.Add("RESULT: " + (success ? "PASS" : "FAIL"));
@@ -289,4 +303,3 @@ namespace PulseDuel.Editor
         }
     }
 }
-

@@ -9,7 +9,9 @@ try {
     $references = @("$UnityData\NetStandard\ref\2.1.0\netstandard.dll") +
         @(Get-ChildItem "$UnityData\Managed\UnityEngine" -Filter '*.dll' | ForEach-Object FullName) +
         @((Resolve-Path Library\ScriptAssemblies\Unity.InputSystem.dll).Path,
-          (Resolve-Path Library\ScriptAssemblies\UnityEngine.UI.dll).Path)
+          (Resolve-Path Library\ScriptAssemblies\UnityEngine.UI.dll).Path,
+          (Resolve-Path Library\ScriptAssemblies\Unity.RenderPipelines.Core.Runtime.dll).Path,
+          (Resolve-Path Library\ScriptAssemblies\Unity.RenderPipelines.Universal.Runtime.dll).Path)
     $argsBase = @('-nologo', '-target:library', '-nostdlib+', '-langversion:latest', '-warnaserror+')
     $runtimeArgs = $argsBase + @('-out:.codex-checks/PulseDuel.Runtime.dll') +
         @($references | ForEach-Object { '-r:"' + $_ + '"' }) +
