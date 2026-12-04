@@ -206,5 +206,3 @@ AI 现在也会主动使用 Q：发现玩家后比较普通寻路与穿墙/向�
 现有记录 `tower-passage-checks.txt`、`void-passage-checks.txt`、`bullet-mark-checks.txt` 均为 `RESULT: PASS`，覆盖三层楼的 Q 路径、实际角色爬楼、AI 到达各层/屋顶/天桥、旧场景及新生成场景、Q/E 跨帧输入与技能生命周期、400 次命中复用 128 个弹孔对象，以及实际 URP Shader 渲染。报告位于 `.codex-checks/`。`Tools/Verify-Compile.ps1` 的 Runtime/Editor 编译检查通过；这些结果不代表整机帧率基准或 Windows 独立构建验收。
 
 当前使用 Unity URP 提供的渲染能力及项目自定义 Shader。距离雾不等于体积光散射，Bloom 不替代真实间接照明；Cubemap 为程序化静态环境，通道尚不显示另一端实时画面，弹孔为视觉贴花而非几何破坏，也没有实现完整实时 GI、SSRT 或光线追踪。
-
-独立技术说明：[地图渲染与计算机图形学技术说明](Docs/PulseDuel_地图渲染与计算机图形学技术说明.pdf)。`cs` 文件夹中另保留一份便于直接阅读。
