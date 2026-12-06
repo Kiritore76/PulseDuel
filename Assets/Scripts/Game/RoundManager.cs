@@ -34,6 +34,7 @@ namespace PulseDuel
             if (!navigation.Build(arena.Environment)) SetupError = "Navigation setup failed. Check Unity Console.";
             hud = gameObject.AddComponent<GameHud>();
             PrepareRound(false);
+            gameObject.AddComponent<ApplicationMenu>().Initialize(this);
         }
         public void StartRound() => PrepareRound(true);
         public void SelectWeapon(WeaponKind kind)
@@ -64,6 +65,11 @@ namespace PulseDuel
             Passage.Initialize(this, roundRoot);
             var definition = WeaponCatalog.Get(SelectedWeapon);
             Weapon = arena.CreateRifle(Player, definition);
+            var knife=definition.IsMelee?Weapon:arena.CreateRifle(Player,WeaponCatalog.Get(WeaponKind.Knife),true);
+            Player.gameObject.AddComponent<PlayerLoadout>().Initialize(this,Weapon,knife);
+            Player.gameObject.AddComponent<RopeClimber>().Initialize(this);
+            Player.gameObject.AddComponent<LedgeClimber>().Initialize(this);
+            Player.gameObject.AddComponent<WeaponObstruction>().Initialize(this);
             EnemyHealth = arena.CreateEnemy(roundRoot, definition);
             enemy = null;
             if (SetupError == null)
@@ -77,10 +83,12 @@ namespace PulseDuel
                     enemy.Initialize(Player, PlayerHealth, definition);
                     EnemyAbility = EnemyHealth.gameObject.AddComponent<EnemyPassage>();
                     EnemyAbility.Initialize(this, enemy, roundRoot);
+                    EnemyHealth.gameObject.AddComponent<EnemyClimber>().Initialize(this,enemy);
                     EnemyHealth.gameObject.AddComponent<EnemyPhaseVisual>().Initialize(EnemyAbility);
                 }
                 else SetupError = "Robot spawn is outside the NavMesh. Check Unity Console.";
             }
+            Player.gameObject.AddComponent<VoidVision>().Initialize(this);
             PlayerHealth.Died += OnPlayerDeath;
             EnemyHealth.Died += OnEnemyDeath;
             SetState(playing ? GameState.Playing : GameState.Selecting);
@@ -88,6 +96,9 @@ namespace PulseDuel
         }
         void Update()
         {
+            if(FpsInput.Fullscreen)ApplicationDisplay.Toggle();
+            if(FpsInput.Pause){GetComponent<ApplicationMenu>()?.HandleEscape();return;}
+            if(GetComponent<ApplicationMenu>()?.Visible==true)return;
             if (State == GameState.Selecting)
             {
                 int choice = FpsInput.WeaponChoice;
@@ -97,9 +108,9 @@ namespace PulseDuel
             }
             if ((State == GameState.Victory || State == GameState.Defeat) && FpsInput.Reload)
             { ShowWeaponSelection(); return; }
-            if (!FpsInput.Pause) return;
-            TogglePause();
         }
+        public void SetActiveWeapon(Rifle weapon)
+        {Weapon=weapon;if(hud!=null)hud.Bind(this);}
         public void TogglePause()
         {
             if (State == GameState.Playing) SetState(GameState.Paused);

@@ -29,7 +29,7 @@ namespace PulseDuel.Editor
             {
                 var m=r.sharedMaterial;
                 if(m==null || AssetDatabase.Contains(m)) continue;
-                foreach(string property in new[]{"_BaseMap","_MetallicGlossMap"})
+                foreach(string property in new[]{"_BaseMap","_MetallicGlossMap","_BumpMap"})
                 {
                     var texture=m.GetTexture(property);
                     if(texture!=null && !AssetDatabase.Contains(texture))

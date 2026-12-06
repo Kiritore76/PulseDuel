@@ -10,6 +10,9 @@ namespace PulseDuel
         CharacterController movement;
         BoxCollider[] boxes;
         float lastHeight = -1;
+        [SerializeField,Range(.5f,1)] float horizontalScale=1;
+        public float HorizontalScale=>horizontalScale;
+        public void SetHorizontalScale(float scale){horizontalScale=Mathf.Clamp(scale,.5f,1);lastHeight=-1;RefreshPose();}
         public float Height => movement != null ? movement.height : 1.9f;
         void Awake() { owner = GetComponent<Health>(); movement = GetComponent<CharacterController>(); }
         void OnEnable() { owner.Died += DisableHitboxes; SetEnabled(!owner.IsDead); }
@@ -45,7 +48,10 @@ namespace PulseDuel
             Pose(5, new Vector3(.22f, Height * .16f, 0), new Vector3(.27f, Height * .32f, .34f));
         }
         void Pose(int index, Vector3 position, Vector3 size)
-        { boxes[index].transform.localPosition = position; boxes[index].size = size; }
+        {
+            position.x*=horizontalScale;position.z*=horizontalScale;size.x*=horizontalScale;size.z*=horizontalScale;
+            boxes[index].transform.localPosition = position; boxes[index].size = size;
+        }
         void SetEnabled(bool value) { if (boxes != null) foreach (var box in boxes) if (box != null) box.enabled = value; }
         void DisableHitboxes() => SetEnabled(false);
         void OnDrawGizmosSelected()

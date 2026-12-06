@@ -13,6 +13,8 @@ namespace PulseDuel
         public Transform Magazine, SupportHand, Bolt;
         public Vector3 MagazineRest, HandRest, BoltRest;
         public bool FirstPerson;
+        public bool CompactMelee { get; private set; }
+        public float SheathTravel => CompactMelee?.245f:.85f;
         Material Mat(string name,Color color,float metallic,float smooth)
         {
             var m=new Material(Shader.Find("Universal Render Pipeline/Lit")){name=name}; m.SetColor("_BaseColor",color);m.SetFloat("_Metallic",metallic);m.SetFloat("_Smoothness",smooth);owned.Add(m);return m;
@@ -33,23 +35,27 @@ namespace PulseDuel
         }
         void Tube(string name,Vector3 p,float radius,float length,Material mat)
         {Part(name,transform,p,new Vector3(radius,length*.5f,radius),mat,PrimitiveType.Cylinder).transform.localRotation=Quaternion.Euler(90,0,0);}
-        public void Build(WeaponDefinition weapon,bool firstPerson,Material energy,out Transform muzzle,out GameObject flash)
+        public void Build(WeaponDefinition weapon,bool firstPerson,Material energy,out Transform muzzle,out GameObject flash,bool compactMelee=false)
         {
             FirstPerson=firstPerson;
+            CompactMelee=weapon.IsMelee && compactMelee;
             BuildPremiumFinishes();
             rubber=Mat("Grip polymer",new Color(.025f,.03f,.035f),.02f,.2f);glass=Mat("Multicoated optical glass",new Color(.035f,.15f,.23f),.65f,.98f);
             accent=Mat("Copper trim",new Color(.72f,.29f,.1f),.65f,.5f);
-            EnergyMaterials(weapon); if(weapon.IsMelee) SignatureKatana(); else SignatureBuild(weapon);
+            EnergyMaterials(weapon); if(weapon.IsMelee){if(CompactMelee)SignatureDagger();else SignatureKatana();} else SignatureBuild(weapon);
             muzzle=new GameObject("Muzzle").transform;muzzle.SetParent(transform,false);
             muzzle.localPosition=new Vector3(0,0,signatureMuzzle);
             flash=Part("Muzzle Flash",muzzle,Vector3.zero,new Vector3(.06f,.06f,.13f),energyFlow,PrimitiveType.Sphere);flash.SetActive(false);
             RefineProfile(weapon.Kind);ApplyCompositePanels();
+            WidenGunBody(weapon);
+            BuildOneXOptic(weapon);
             if(firstPerson && !weapon.IsMelee){var light=flash.AddComponent<Light>();light.color=EnergyColor;light.intensity=2;light.range=2;}
                         if(firstPerson)
             {
                 var key=new GameObject("Weapon detail fill light").AddComponent<Light>();key.transform.SetParent(transform,false);key.transform.localPosition=new Vector3(-.3f,.28f,-.25f);
                 key.type=LightType.Point;key.color=new Color(.9f,.94f,1);key.intensity=2.2f;key.range=1.8f;key.shadows=LightShadows.None;key.cullingMask=1<<2;
             }
+            BuildOperatorHands(weapon);
             if(Magazine!=null)MagazineRest=Magazine.localPosition;if(SupportHand!=null)HandRest=SupportHand.localPosition;if(Bolt!=null)BoltRest=Bolt.localPosition;
         }
         void Gun(WeaponDefinition w)

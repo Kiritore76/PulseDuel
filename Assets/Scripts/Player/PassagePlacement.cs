@@ -2,9 +2,10 @@ using UnityEngine;
 
 namespace PulseDuel
 {
-    public enum PassageDirection { Aim, Opposite, Up }
+    public enum PassageDirection { Through, Up }
     public struct PassagePlacement
     {
+        public PassageDirection Mode;
         public Vector3 EntryFeet, ExitFeet, EntrySurface, ExitSurface, EntryNormal, ExitNormal;
     }
     public readonly struct PassageShape
@@ -22,12 +23,33 @@ namespace PulseDuel
         public static bool Solve(Ray aim, PassageDirection mode, PassageShape shape, float range, float thickness,
             out PassagePlacement placement, out string error)
         {
-            placement = default; error = "AIM AT SOLID COVER";
+            placement = new PassagePlacement {Mode=mode}; error = "AIM AT SOLID COVER";
+            if(mode!=PassageDirection.Through && mode!=PassageDirection.Up){error="UNKNOWN RIFT FORM";return false;}
             Physics.SyncTransforms();
             if (!Physics.Raycast(aim, out var front, range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
                 front.collider.GetComponentInParent<Health>() != null) return false;
             placement.EntrySurface = front.point; placement.EntryNormal = front.normal;
-            var direction = mode == PassageDirection.Up ? Vector3.up : mode == PassageDirection.Opposite ? -front.normal : aim.direction.normalized;
+            // 中央楼外立面有专门的屋顶出口；不扩大普通掩体的最大穿透厚度。
+            if (mode == PassageDirection.Up && Mathf.Abs(front.normal.y) < .2f &&
+                (front.collider.name == "Tower facade wing" || front.collider.name == "Tower side wing"))
+            {
+                var tower = front.collider.transform.parent.parent;
+                if (tower.Find(CentralTower.Revision) != null)
+                {
+                    var roofProbe = front.point - front.normal * (shape.Radius + .55f);
+                    roofProbe.y = tower.position.y + CentralTower.RoofHeight + 2;
+                    if (!FindFeet(front.point, front.normal, shape, out placement.EntryFeet) ||
+                        !Physics.Raycast(roofProbe, Vector3.down, out var roof, 2.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    { error = "ROOF EXIT NOT FOUND"; return false; }
+                    placement.ExitFeet = roof.point + Vector3.up * .04f;
+                    placement.ExitSurface = roof.point; placement.ExitNormal = Vector3.up;
+                    if (roof.point.y < tower.position.y + CentralTower.RoofHeight - .1f ||
+                        !Safe(placement.ExitFeet, shape) || !StableSupport(placement.ExitFeet, shape))
+                    { error = "ROOF EXIT BLOCKED"; return false; }
+                    error = "ROOFTOP READY"; return true;
+                }
+            }
+            var direction = mode == PassageDirection.Up ? Vector3.up : -front.normal;
             if (Vector3.Dot(direction, front.normal) > .01f) { error = "DIRECTION POINTS OUT OF SURFACE"; return false; }
             var inside = front.point - front.normal * .05f;
             if (!front.collider.Raycast(new Ray(inside + direction * (thickness + .02f), -direction), out var back, thickness + .03f) ||

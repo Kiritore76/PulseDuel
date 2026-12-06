@@ -62,7 +62,7 @@ namespace PulseDuel.Editor
         static void OpenUp()
         {
             Check(game.Passage.BeginAim(Aim), "Hold begins aiming in fresh round");
-            game.Passage.CycleDirection(); game.Passage.CycleDirection(); game.Passage.UpdateAim(Aim);
+            game.Passage.CycleDirection(); game.Passage.UpdateAim(Aim);
             Check(game.Passage.Direction == PassageDirection.Up && game.Passage.PreviewValid && game.Passage.PreviewExit.y > 2.9f,
                 "Upward mode previews safe rooftop exit");
             Check(game.Passage.ReleaseAim(Aim), "Release creates upward passage");
@@ -92,24 +92,26 @@ namespace PulseDuel.Editor
                     ceiling = ArenaBuilder.Box("Passage Test Ceiling", game.transform, new Vector3(-26, 2.5f, -28), new Vector3(3, .5f, 3), mat);
                     Physics.SyncTransforms();
                     var body = game.Player.GetComponent<CharacterController>();
+                    Check(Enum.GetValues(typeof(PassageDirection)).Length==2 && passage.Direction==PassageDirection.Through,"Exactly two rift forms, direct through is the round default");
                     Check(!passage.TryOpen(new Ray(start + Vector3.up, Vector3.down)) && passage.CooldownRemaining == 0, "Unsafe floor cast fails without cooldown");
                     Check(!passage.TryOpen(new Ray(new Vector3(33, 1.5f, -28), Vector3.right)), "Outer arena boundary rejected");
                     Check(!passage.TryOpen(Aim), "Obstructed exit rejected"); blocker.SetActive(false);
                     wall.transform.localScale = new Vector3(3, 3, 6);
                     Check(!passage.TryOpen(Aim), "Wall exceeding thickness limit rejected"); wall.transform.localScale = new Vector3(3, 3, 1);
                     var angled = new Ray(start + Vector3.up * 1.3f, new Vector3(.18f, .1f, 1).normalized);
-                    Check(PassagePlacementSolver.Solve(angled, PassageDirection.Aim, body, 12, 4, out var oblique, out _) &&
-                        PassagePlacementSolver.Solve(angled, PassageDirection.Opposite, body, 12, 4, out var opposite, out _) &&
-                        oblique.ExitSurface.x > opposite.ExitSurface.x + .1f, "Aim angle changes exit relative to normal-through mode");
-                    Check(PassagePlacementSolver.Solve(new Ray(new Vector3(-26, 1, -28), Vector3.up), PassageDirection.Aim, body, 12, 4, out var vertical, out _) &&
+                    Check(PassagePlacementSolver.Solve(angled, PassageDirection.Through, body, 12, 4, out var oblique, out _) &&
+                        Mathf.Abs(oblique.ExitSurface.x-oblique.EntrySurface.x)<.01f, "Direct form exits straight through wall normal regardless of aim angle");
+                    Check(PassagePlacementSolver.Solve(new Ray(new Vector3(-26, 1, -28), Vector3.up), PassageDirection.Through, body, 12, 4, out var vertical, out _) &&
                         vertical.ExitFeet.y > 2.7f && vertical.ExitNormal.y > .9f, "Ceiling cast resolves upward passage onto top surface");
                     Check(passage.BeginAim(Aim) && passage.IsAiming && passage.PreviewValid && !passage.Active && passage.CooldownRemaining == 0,
                         "Holding Q previews without creating portals or consuming cooldown");
                     Check(!game.Weapon.CanFire && !game.Weapon.TryShoot() && !game.Weapon.TryReload(), "Aiming suppresses weapon fire and reload");
-                    passage.CycleDirection(); Check(passage.Direction == PassageDirection.Opposite, "E switches to opposite side");
                     passage.CycleDirection(); passage.UpdateAim(Aim);
-                    Check(passage.Direction == PassageDirection.Up && passage.PreviewValid && passage.PreviewExit.y > 2.9f, "E switches to upward rooftop preview");
-                    passage.CycleDirection(); Check(passage.Direction == PassageDirection.Aim, "Direction cycle wraps to aim angle");
+                    Check(passage.Direction == PassageDirection.Up && passage.PreviewValid && passage.PreviewExit.y > 2.9f, "E switches directly to upward rooftop preview");
+                    var forms=UnityEngine.Object.FindObjectsByType<PassageVisual>();bool allUp=forms.Length==2;
+                    foreach(var visual in forms)allUp&=visual.Mode==PassageDirection.Up && visual.GetComponentsInChildren<LineRenderer>().Length==2;
+                    Check(allUp,"Upward preview has its own form and double upward chevrons");
+                    passage.CycleDirection(); Check(passage.Direction == PassageDirection.Through, "Two-form cycle wraps directly back to through");
                     passage.CancelAim(); Check(!passage.IsAiming && !passage.Active && passage.CooldownRemaining == 0 && game.Weapon.CanFire, "Cancel clears preview and restores weapon without cooldown");
                     passage.BeginAim(Aim); game.TogglePause();
                     Check(!passage.IsAiming && !passage.ReleaseAim(Aim), "Pause cancels held ability without delayed cast");
@@ -261,14 +263,14 @@ namespace PulseDuel.Editor
                 else if (phase == 15)
                 {
                     if (Time.time < wait) return;
-                    Check(passage.IsAiming && passage.Direction == PassageDirection.Opposite, "Actual Input System E-down cycles direction while Q remains held");
+                    Check(passage.IsAiming && passage.Direction == PassageDirection.Up, "Actual Input System E-down cycles direction while Q remains held");
                     InputSystem.QueueStateEvent(testKeyboard, new KeyboardState(Key.Q));
                     wait = Time.time + .15f; phase = 16;
                 }
                 else if (phase == 16)
                 {
                     if (Time.time < wait) return;
-                    Check(passage.IsAiming && passage.Direction == PassageDirection.Opposite, "Held Q maintains aiming across frames and E-release does not cycle twice");
+                    Check(passage.IsAiming && passage.Direction == PassageDirection.Up, "Held Q maintains aiming across frames and E-release does not cycle twice");
                     InputSystem.QueueStateEvent(testKeyboard, new KeyboardState());
                     wait = Time.time + .15f; phase = 17;
                 }

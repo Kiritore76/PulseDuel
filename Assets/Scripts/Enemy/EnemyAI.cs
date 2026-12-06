@@ -12,6 +12,10 @@ namespace PulseDuel
         [SerializeField] float shotInterval = .65f;
         [SerializeField] float damage = 10;
         [SerializeField] float aimSpread = .8f;
+        [SerializeField,Range(0,1)] float headshotChance=.1f;
+        [SerializeField,Min(.05f)] float reactionTime=.28f;
+        [SerializeField,Min(0)] float strafeSpeed=3.2f;
+        public float StrafeSpeed=>strafeSpeed;
         public EnemyState State { get; private set; }
         bool combatEnabled = true;
         EnemyPassage passage;
@@ -19,7 +23,7 @@ namespace PulseDuel
         public bool CombatEnabled
         {
             get => combatEnabled;
-            set { combatEnabled = value; if (!value && passage != null) passage.OnCombatDisabled(); }
+            set { combatEnabled = value; if (!value && passage != null) passage.OnCombatDisabled();if(!value && GetComponentInParent<RoundManager>()?.State!=GameState.Paused)GetComponent<EnemyClimber>()?.Cancel(); }
         }
         public void AttachPassage(EnemyPassage skill) => passage = skill;
         [SerializeField] WeaponKind weaponKind = WeaponKind.Rifle;
@@ -32,21 +36,29 @@ namespace PulseDuel
         NavMeshAgent agent;
         float nextShot, nextPath, reloadEnd;
         bool alerted;
+        bool hadContact;
+        float strafeSign=1,nextStrafeChange;
+        Transform targetHead,targetTorso;
+        Vector3 trackedTarget;
         public void Initialize(FirstPersonController controller, Health playerHealth, WeaponDefinition definition = null)
         {
             weaponKind = definition?.Kind ?? WeaponKind.Rifle;
             Ammo = Definition.Magazine; Reserve = Definition.Reserve;
             damage = Definition.Damage; shotInterval = 1 / Definition.Rate;
-            attackRange = Definition.IsMelee ? Definition.Range : Mathf.Min(Definition.Range, Definition.Kind == WeaponKind.Sniper ? 32 : 20);
-            aimSpread = Definition.Kind == WeaponKind.Sniper ? .5f : Definition.Kind == WeaponKind.Pistol ? .65f : 1;
+            attackRange = Definition.IsMelee ? Definition.Range : Mathf.Min(Definition.Range, Definition.Kind == WeaponKind.Sniper ? 48 : 30);
+            // 偏差按角度随距离换算，取代原先约一米的随机脱靶。
+            aimSpread = Definition.Kind == WeaponKind.Sniper ? .55f : Definition.Kind == WeaponKind.Pistol ? 1.1f : Definition.Kind==WeaponKind.Smg?1.6f:1.25f;
             player = controller; target = playerHealth;
             health = GetComponent<Health>(); agent = GetComponent<NavMeshAgent>();
             health.Died += OnDeath;
             health.Damaged += OnDamaged;
-            agent.speed = Definition.IsMelee ? 5.3f : 3.6f; agent.angularSpeed = 360; agent.acceleration = 14;
-            agent.stoppingDistance = 8; agent.radius = .45f; agent.height = 1.9f;
+            targetHead=player.transform.Find("Head Hitbox");targetTorso=player.transform.Find("Torso Hitbox");
+            trackedTarget=player.transform.position;
+            agent.speed = Definition.IsMelee ? 6.2f : 4.6f; agent.angularSpeed = 660; agent.acceleration = 22;
+            agent.stoppingDistance = 8; agent.radius = .36f; agent.height = 1.9f;
             agent.updateRotation = false;
-            nextShot = Time.time + 1.5f;
+            nextShot = Time.time + .3f;
+            alerted=true; // 单挑模式开局持续追踪玩家；开火仍严格要求距离和视线。
         }
         void LateUpdate()
         {
@@ -58,36 +70,41 @@ namespace PulseDuel
             if (health == null || health.IsDead || target == null || target.IsDead || !CombatEnabled)
             { StopMoving(); return; }
             if (!agent.isOnNavMesh) return;
+            trackedTarget=Vector3.Lerp(trackedTarget,player.transform.position,1-Mathf.Exp(-8*Time.deltaTime));
+            if(GetComponent<EnemyClimber>()?.IsClimbing==true)return;
             if (passage != null && passage.ControlsMovement) return;
             if (IsReloading && Time.time >= reloadEnd)
             {
-                int rounds = Mathf.Min(Definition.Magazine - Ammo, Reserve);
-                Ammo += rounds; Reserve -= rounds; IsReloading = false;
+                int rounds = WeaponCatalog.InfiniteReserve ? Definition.Magazine-Ammo : Mathf.Min(Definition.Magazine - Ammo, Reserve);
+                Ammo += rounds; if(!WeaponCatalog.InfiniteReserve)Reserve -= rounds; IsReloading = false;
             }
             var distance = Vector3.Distance(transform.position, target.transform.position);
             if (distance <= detectionRange && HasLineOfSight()) alerted = true;
             if (!alerted) { State = EnemyState.Idle; StopMoving(); return; }
             if (distance <= attackRange && HasLineOfSight())
             {
+                if(!hadContact)nextShot=Mathf.Max(nextShot,Time.time+reactionTime);hadContact=true;
                 State = EnemyState.Attack;
                 StopMoving(); FacePlayer();
+                if(!Definition.IsMelee)Strafe();
                 if (Time.time >= nextShot) Fire();
             }
             else
             {
                 State = EnemyState.Chase;
+                hadContact=false;
                 agent.isStopped = false;
                 // 失去视线时靠近目标，避免在掩体另一侧过早停止。
                 agent.stoppingDistance = Definition.IsMelee ? .9f : 1.5f;
                 if (Time.time >= nextPath)
                 {
                     agent.SetDestination(target.transform.position);
-                    nextPath = Time.time + .2f;
+                    nextPath = Time.time + .12f;
                 }
                 var direction = agent.desiredVelocity;
                 direction.y = 0;
                 if (direction.sqrMagnitude > .01f)
-                    transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction), 360 * Time.deltaTime);
+                    transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction), 660 * Time.deltaTime);
             }
         }
         Vector3 Eye => transform.position + Vector3.up * 1.55f;
@@ -102,26 +119,41 @@ namespace PulseDuel
         {
             var delta = target.transform.position - transform.position; delta.y = 0;
             if (delta.sqrMagnitude > .001f)
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(delta), 360 * Time.deltaTime);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(delta), 660 * Time.deltaTime);
+        }
+        void Strafe()
+        {
+            if(agent.isOnOffMeshLink || Time.deltaTime<=0)return;
+            if(Time.time>=nextStrafeChange){strafeSign=-strafeSign;nextStrafeChange=Time.time+Random.Range(.65f,1.15f);}
+            var movement=transform.right*(strafeSign*strafeSpeed*Time.deltaTime);
+            if(NavMesh.Raycast(transform.position,transform.position+movement.normalized*.8f,out _,NavMesh.AllAreas))
+            {strafeSign=-strafeSign;movement=-movement;}
+            if(!NavMesh.Raycast(transform.position,transform.position+movement,out _,NavMesh.AllAreas))agent.Move(movement);
         }
         void Fire()
         {
             if (!CombatEnabled || IsReloading || target.IsDead || !HasLineOfSight() ||
                 Vector3.Distance(transform.position, target.transform.position) > attackRange) return;
+            var facing=Vector3.ProjectOnPlane(target.transform.position-transform.position,Vector3.up);
+            if(facing.sqrMagnitude>.01f && Vector3.Angle(transform.forward,facing)>12)return;
             if (!Definition.IsMelee && Ammo == 0)
             {
-                if (Reserve > 0) { IsReloading = true; reloadEnd = Time.time + Definition.ReloadTime; }
+                if (WeaponCatalog.InfiniteReserve || Reserve > 0) { IsReloading = true; reloadEnd = Time.time + Definition.ReloadTime; }
                 return;
             }
             nextShot = Time.time + shotInterval;
             if (!Definition.IsMelee) Ammo--;
-            var spread = Random.insideUnitCircle * aimSpread;
-            var aim = target.transform.position + Vector3.up * (player.IsCrouching ? .6f : 1.15f) +
+            float radius=.18f+Mathf.Tan(aimSpread*Mathf.Deg2Rad)*Vector3.Distance(Eye,player.View.transform.position);
+            var spread = Random.insideUnitCircle * radius;
+            bool head=!Definition.IsMelee && Random.value<headshotChance;
+            var point=head && targetHead!=null?targetHead.position:targetTorso!=null?targetTorso.position:target.transform.position+Vector3.up;
+            var aim = point + (Definition.IsMelee?Vector3.zero:trackedTarget-player.transform.position) +
                 player.View.transform.right * (Definition.IsMelee ? 0 : spread.x) + Vector3.up * (Definition.IsMelee ? 0 : spread.y);
             var direction = (aim - Eye).normalized;
             // 与玩家共享区域判定，同时忽略自身与角色的移动胶囊体。
-            Vector3 origin = Eye + direction * .65f;
-            CombatEffects.Shot(Definition.Kind, origin, true);
+            Vector3 origin = Eye;
+            Vector3 flashOrigin=Eye+direction*.5f;
+            CombatEffects.Shot(Definition.Kind, flashOrigin, true);
             Vector3 end = origin + direction * Definition.Range;
             if (CombatRaycast.Cast(new Ray(origin, direction), Definition.Range, health, out var hit, Definition.IsMelee ? .16f : 0))
             {
@@ -130,7 +162,7 @@ namespace PulseDuel
                 CombatEffects.Impact(hit.point, hit.normal, false);
                 if (!Definition.IsMelee) CombatEffects.BulletMark(hit);
             }
-            if (!Definition.IsMelee) CombatEffects.Tracer(origin, end, new Color(1, .35f, .08f));
+            if (!Definition.IsMelee) CombatEffects.Tracer(flashOrigin, end, new Color(1, .35f, .08f));
         }
         public void StopMoving()
         {

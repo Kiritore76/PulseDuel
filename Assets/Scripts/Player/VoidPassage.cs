@@ -6,7 +6,7 @@ namespace PulseDuel
     public sealed class VoidPassage : MonoBehaviour
     {
         [SerializeField] float castRange = 12, maxThickness = 4, duration = 8, cooldown = 15;
-        [SerializeField, Min(.2f)] float transitSeconds = .9f;
+        [SerializeField, Min(.2f)] float transitSeconds = .5f;
         [SerializeField, Min(.5f)] float arrivalCooldown = 1.5f;
         [SerializeField, Min(.1f)] float exitPhaseSeconds = 1.25f;
         [SerializeField, Range(.3f, 1.5f)] float entryRadius = 1.05f;
@@ -40,7 +40,7 @@ namespace PulseDuel
         public Vector3 EntryFeet => placement.EntryFeet;
         public Vector3 ExitFeet => placement.ExitFeet;
         bool Playing => game != null && game.State == GameState.Playing && !game.PlayerHealth.IsDead;
-        string ModeName => Direction == PassageDirection.Aim ? "AIM ANGLE" : Direction == PassageDirection.Up ? "UP / ROOFTOP" : "OPPOSITE SIDE";
+        string ModeName => Direction == PassageDirection.Up ? "UP / ROOFTOP" : "THROUGH / OTHER SIDE";
         public string Hint
         {
             get
@@ -59,6 +59,7 @@ namespace PulseDuel
         void Update()
         {
             if (!Playing) return;
+            if (player.IsClimbing) { CancelAim(); return; }
             if (IsTransiting) { AdvanceTransit(); return; }
             TransitFlash = IsExitPhased ? .12f + .15f * ExitPhaseRemaining / exitPhaseSeconds :
                 Mathf.MoveTowards(TransitFlash, 0, Time.deltaTime * 2.5f);
@@ -82,13 +83,13 @@ namespace PulseDuel
         bool Fail(string reason) { notice = reason; noticeUntil = Time.time + 1.4f; return false; }
         public bool BeginAim(Ray aim)
         {
-            if (!Playing || IsTransiting || IsExitPhased) return false;
+            if (!Playing || player.GetComponent<PlayerLoadout>()?.IsSwitching==true || player.IsClimbing || IsTransiting || IsExitPhased) return false;
             if (CooldownRemaining > 0) return false;
             IsAiming = true; game.Weapon.SetScoped(false); noticeUntil = 0;
             UpdateAim(aim); return true;
         }
         public void CycleDirection()
-        { if (IsAiming) Direction = (PassageDirection)(((int)Direction + 1) % 3); }
+        { if (IsAiming) Direction = Direction==PassageDirection.Through?PassageDirection.Up:PassageDirection.Through; }
         public void UpdateAim(Ray aim)
         {
             if (!IsAiming) return;
@@ -99,6 +100,7 @@ namespace PulseDuel
                 var center = previewValid ? PassagePlacementSolver.PortalCenter(preview.EntryFeet, preview.EntrySurface, preview.EntryNormal) :
                     preview.EntrySurface + preview.EntryNormal * PassagePlacementSolver.SurfaceOffset;
                 previewEntry.SetPose(center, preview.EntryNormal);
+                previewEntry.SetMode(Direction);
                 previewEntry.SetPreview(previewValid); previewEntry.gameObject.SetActive(true);
             }
             else if (previewEntry != null) previewEntry.gameObject.SetActive(false);
@@ -106,6 +108,7 @@ namespace PulseDuel
             {
                 if (previewExit == null) previewExit = PassageVisual.Create(owner, preview.ExitSurface, preview.ExitNormal, true);
                 previewExit.SetPose(PassagePlacementSolver.PortalCenter(preview.ExitFeet, preview.ExitSurface, preview.ExitNormal), preview.ExitNormal);
+                previewExit.SetMode(Direction);
                 previewExit.SetPreview(true, true); previewExit.gameObject.SetActive(true);
             }
             else if (previewExit != null) previewExit.gameObject.SetActive(false);
@@ -122,12 +125,12 @@ namespace PulseDuel
         }
         public bool TryOpen(Ray aim)
         {
-            if (!Playing || IsTransiting || IsExitPhased) return false;
+            if (!Playing || player.GetComponent<PlayerLoadout>()?.IsSwitching==true || player.IsClimbing || IsTransiting || IsExitPhased) return false;
             if (CooldownRemaining > 0) return false;
             if (!PassagePlacementSolver.Solve(aim, Direction, body, castRange, maxThickness, out var result, out var error)) return Fail(error);
             ClosePortals(); placement = result; blockedSide = -1;
-            entrance = PassageVisual.Create(owner, PassagePlacementSolver.PortalCenter(EntryFeet, result.EntrySurface, result.EntryNormal), result.EntryNormal);
-            exit = PassageVisual.Create(owner, PassagePlacementSolver.PortalCenter(ExitFeet, result.ExitSurface, result.ExitNormal), result.ExitNormal);
+            entrance = PassageVisual.Create(owner, PassagePlacementSolver.PortalCenter(EntryFeet, result.EntrySurface, result.EntryNormal), result.EntryNormal,false,Direction);
+            exit = PassageVisual.Create(owner, PassagePlacementSolver.PortalCenter(ExitFeet, result.ExitSurface, result.ExitNormal), result.ExitNormal,false,Direction);
             CombatEffects.Feedback?.Burst(result.EntrySurface, result.EntryNormal, new Color(.2f, .65f, 1), 24);
             CombatEffects.Feedback?.Burst(result.ExitSurface, result.ExitNormal, new Color(.6f, .2f, 1), 24);
             readyAt = Time.time + cooldown; expiresAt = Time.time + duration; useAt = Time.time + .25f;
@@ -143,7 +146,7 @@ namespace PulseDuel
         }
         public bool TryTraverse()
         {
-            if (!Playing || IsAiming || IsTransiting || IsExitPhased || Time.time < useAt || blockedSide >= 0) return false;
+            if (!Playing || player.IsClimbing || IsAiming || IsTransiting || IsExitPhased || Time.time < useAt || blockedSide >= 0) return false;
             int side = NearbySide();
             if (side < 0) return false;
             var destination = side == 0 ? ExitFeet : EntryFeet;

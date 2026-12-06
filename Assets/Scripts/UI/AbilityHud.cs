@@ -10,6 +10,7 @@ namespace PulseDuel
         Image ring, icon, activeBar;
         Sprite ringSprite;
         Texture2D ringTexture;
+        Text modeText;
         public float DisplayedCharge => ring != null ? ring.fillAmount : 0;
         public static AbilityHud Create(Transform parent, Font font)
         {
@@ -38,6 +39,8 @@ namespace PulseDuel
             ring.sprite = ringSprite; ring.type = UnityEngine.UI.Image.Type.Filled;
             ring.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360; ring.fillOrigin = 2; ring.fillClockwise = true;
             icon = Image("Portal Icon", new Vector2(33, 40), new Vector2(30, 44)); icon.sprite = ringSprite;
+            var mode=new GameObject("Rift Form",typeof(RectTransform),typeof(Text));mode.transform.SetParent(transform,false);
+            Place(mode.GetComponent<RectTransform>(),new Vector2(26,44),new Vector2(44,36));modeText=mode.GetComponent<Text>();modeText.font=font;modeText.fontSize=24;modeText.alignment=TextAnchor.MiddleCenter;modeText.raycastTarget=false;
             activeBar = Image("Passage Lifetime", new Vector2(8, 5), new Vector2(80, 4));
             var key = new GameObject("Ability Key", typeof(RectTransform), typeof(Text)); key.transform.SetParent(transform, false);
             Place(key.GetComponent<RectTransform>(), new Vector2(24, 8), new Vector2(48, 28));
@@ -53,6 +56,7 @@ namespace PulseDuel
             var state = passage.IsExitPhased || passage.IsTransiting || passage.IsAiming ? new Color(.7f, .4f, 1) :
                 passage.CooldownRemaining > 0 ? new Color(.25f, .5f, .65f) : ready;
             ring.color = state; icon.color = state;
+            modeText.text=passage.Direction==PassageDirection.Up?"^^":">>";modeText.color=state;
             activeBar.color = ready;
             activeBar.rectTransform.sizeDelta = new Vector2(80 * passage.LifetimeProgress, 4);
         }

@@ -63,7 +63,7 @@ if(material=="Ceramic ivory") r.sharedMaterial=ceramic;
                 }
                 // Flush roof vents do not introduce invisible obstacles on accessible rooftops.
                 for(int i=0;i<3;i++) Vent(root,new Vector3(side*23+(i-1)*2.4f,3.685f,-side*9),2,3);
-                Vent(root,environment.Find("Central Relay/"+CentralTower.Revision)!=null?new Vector3(side*4.4f,9.64f,-1.8f):new Vector3(side*5.5f,5.075f,3),2,3);
+                Vent(root,environment.Find("Central Relay/"+CentralTower.Revision)!=null?new Vector3(side*4.4f,CentralTower.RoofHeight+.04f,-1.8f):new Vector3(side*5.5f,5.075f,3),2,3);
                 // Large machinery remains beyond the original collision boundary.
                 Reactor(root,new Vector3(side*41,0,-side*12));
                 Gantry(root,new Vector3(side*43,0,side*3));
@@ -77,7 +77,7 @@ if(material=="Ceramic ivory") r.sharedMaterial=ceramic;
                 for(int i=0;i<7;i++) Box(root,"Spawn pad hatch",new Vector3(p.x-1.5f+i*.5f,.035f,p.z-1.4f),new Vector3(.22f,.015f,.75f),paint).localRotation=Quaternion.Euler(0,30,0);
             }
             // Suspended segmented telemetry rings provide a central landmark above roof combat.
-            float relayLift=environment.Find("Central Relay/"+CentralTower.Revision)!=null?1.8f:0;
+            float relayLift=environment.Find("Central Relay/"+CentralTower.Revision)!=null?CentralTower.RoofHeight-7.8f:0;
             Ring(root,new Vector3(0,11+relayLift,0),3.7f,.055f,violet,48);
             Ring(root,new Vector3(0,11.5f+relayLift,0),2.8f,.035f,steel,48);
             for(int i=0;i<4;i++)

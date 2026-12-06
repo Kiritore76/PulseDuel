@@ -11,6 +11,7 @@ namespace PulseDuel
         NavMeshDataInstance instance;
         readonly List<NavMeshLinkInstance> stairLinks = new List<NavMeshLinkInstance>();
         public int AgentType { get; private set; }
+        public int MantleLinkCount {get;private set;}
         public bool Build(Transform environment)
         {
             if (NavMesh.GetSettingsCount() == 0)
@@ -20,7 +21,7 @@ namespace PulseDuel
             }
             var settings = NavMesh.GetSettingsByIndex(0);
             AgentType = settings.agentTypeID;
-            settings.agentRadius = .45f; settings.agentHeight = 1.9f;
+            settings.agentRadius = .36f; settings.agentHeight = 1.9f;
             settings.agentClimb = .3f; settings.agentSlope = 45;
             settings.overrideVoxelSize = true; settings.voxelSize = .15f;
             var sources = new List<NavMeshBuildSource>();
@@ -51,11 +52,20 @@ namespace PulseDuel
                     transform = collider.transform.localToWorldMatrix, sourceObject = collider.sharedMesh, area = 0 });
             }
             data = NavMeshBuilder.BuildNavMeshData(settings, sources,
-                new Bounds(Vector3.up * 4, new Vector3(ArenaBuilder.Width + 6, 24, ArenaBuilder.Depth + 6)), Vector3.zero, Quaternion.identity);
+                new Bounds(Vector3.up * 7, new Vector3(ArenaBuilder.Width + 6, 32, ArenaBuilder.Depth + 6)), Vector3.zero, Quaternion.identity);
             if (data == null) { Debug.LogError("PulseDuel: navigation bake failed."); return false; }
             instance = NavMesh.AddNavMeshData(data);
             if(instance.valid)
             {
+                foreach(var route in environment.GetComponentsInChildren<MantleRoute>())
+                {
+                    if(!NavMesh.SamplePosition(route.Bottom,out var low,.6f,NavMesh.AllAreas) ||
+                        !NavMesh.SamplePosition(route.Top,out var high,.6f,NavMesh.AllAreas) ||
+                        Mathf.Abs(low.position.y-route.Bottom.y)>.25f || Mathf.Abs(high.position.y-route.Top.y)>.25f)continue;
+                    var link=NavMesh.AddLink(new NavMeshLinkData {startPosition=low.position,endPosition=high.position,
+                        width=.65f,costModifier=-1,bidirectional=true,area=Mathf.Max(0,NavMesh.GetAreaFromName("Jump")),agentTypeID=AgentType});
+                    if(NavMesh.IsLinkValid(link)){stairLinks.Add(link);MantleLinkCount++;}
+                }
                 // Authored connectors bridge voxel seams on stacked floors. Every connector follows a real stair or ramp crest.
                 foreach(var ramp in environment.GetComponentsInChildren<Transform>())
                     if(ramp.name=="Stair Navigation Ramp" && ramp.GetComponent<MeshFilter>()!=null)
@@ -64,11 +74,6 @@ namespace PulseDuel
                         var direction=Vector3.ProjectOnPlane(b-a,Vector3.up).normalized;
                         Connect(a-direction*.5f+Vector3.up*.05f,b+direction*.5f+Vector3.up*.05f);
                     }
-                if(environment.Find("Central Relay/"+CentralTower.Revision)!=null)
-                {
-                    Connect(new Vector3(-15.05f,6,.4f),new Vector3(-12.6f,6.44f,.75f));
-                    Connect(new Vector3(15.05f,6,-.4f),new Vector3(12.6f,6.44f,-.75f));
-                }
             }
             return instance.valid;
         }

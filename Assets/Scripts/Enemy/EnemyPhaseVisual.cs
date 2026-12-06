@@ -28,6 +28,7 @@ namespace PulseDuel
             models = GetComponentsInChildren<Renderer>(true);
             originals = new Material[models.Length][]; ghostSlots = new Material[models.Length][];
             ghost = new Material(Resources.Load<Shader>("PhaseGhost")) { name = "Enemy Phase Ghost" };
+            ghost.SetColor("_PhaseColor", new Color(.65f, .15f, 1));
             for (int i = 0; i < models.Length; i++)
             {
                 originals[i] = models[i].sharedMaterials;
@@ -36,13 +37,13 @@ namespace PulseDuel
             }
             var tail = new GameObject("Phase Trail"); tail.transform.SetParent(transform, false); tail.transform.localPosition = Vector3.up;
             trail = tail.AddComponent<TrailRenderer>(); trail.time = .3f; trail.minVertexDistance = .08f;
-            trail.startWidth = .3f; trail.endWidth = 0; trail.startColor = new Color(.25f, .8f, 1, .5f);
+            trail.startWidth = .3f; trail.endWidth = 0; trail.startColor = new Color(.7f, .2f, 1, .65f);
             trail.endColor = new Color(.6f, .2f, 1, 0); trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             trailMaterial = new Material(Resources.Load<Shader>("Feedback")); trail.sharedMaterial = trailMaterial;
             trail.emitting = false; trail.enabled = false;
             glow = new GameObject("Phase Glow").AddComponent<Light>(); glow.transform.SetParent(transform, false);
             glow.transform.localPosition = Vector3.up; glow.type = LightType.Point; glow.range = 2;
-            glow.intensity = 1.1f; glow.color = new Color(.25f, .6f, 1); glow.shadows = LightShadows.None; glow.enabled = false;
+            glow.intensity = 1.1f; glow.color = new Color(.65f, .15f, 1); glow.shadows = LightShadows.None; glow.enabled = false;
         }
         void LateUpdate()
         {

@@ -18,7 +18,11 @@ namespace PulseDuel.Editor
                 EditorSceneManager.OpenScene(ScenePath);
                 var arena = Object.FindAnyObjectByType<ArenaBuilder>();
                 if (arena != null && arena.Environment != null && arena.EnsureLayoutUpgrades())
+                {
+                    // 场景保存前持久化程序化材质/法线贴图/网格，重启编辑器后仍可正确渲染。
+                    ArenaArtTool.Apply();
                     EditorSceneManager.SaveScene(arena.gameObject.scene);
+                }
                 return;
             }
             CreateScene();

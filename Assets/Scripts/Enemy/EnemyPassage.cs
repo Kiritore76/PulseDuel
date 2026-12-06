@@ -6,7 +6,7 @@ namespace PulseDuel
     // AI 只对已发现的目标规划 Q，使用与玩家相同的几何/落脚检测。
     public sealed class EnemyPassage : MonoBehaviour
     {
-        [SerializeField] float cooldown = 15, range = 12, thickness = 4, windup = .5f, travelSeconds = .9f, phaseSeconds = 1.25f;
+        [SerializeField] float cooldown = 15, range = 12, thickness = 4, windup = .5f, travelSeconds = .5f, phaseSeconds = 1.25f;
         RoundManager game;
         EnemyAI ai;
         NavMeshAgent agent;
@@ -38,6 +38,7 @@ namespace PulseDuel
         void Update()
         {
             if (!Playing || !ai.CombatEnabled) return;
+            if(GetComponent<EnemyClimber>()?.IsClimbing==true)return;
             if (entrance != null && Time.time >= portalsUntil) RemovePortals();
             if (IsExitPhased) { ai.StopMoving(); return; }
             if (state == SkillState.Approach)
@@ -86,10 +87,13 @@ namespace PulseDuel
             if (toward.sqrMagnitude < .1f) return false;
             var baseline = PathLength(transform.position, target.transform.position);
             float best = float.PositiveInfinity;
-            for (int rayIndex = 0; rayIndex < 3; rayIndex++)
+            for (int rayIndex = 0; rayIndex < 4; rayIndex++)
             {
-                var direction = Quaternion.Euler(0, rayIndex == 0 ? 0 : rayIndex == 1 ? -25 : 25, 0) * toward.normalized;
-                for (int mode = 0; mode < 3; mode++)
+                // 高楼目标也检查水平墙面；直接朝高处发射往往把入口选在半空。
+                var direction = rayIndex==3 ? Vector3.ProjectOnPlane(toward,Vector3.up).normalized :
+                    Quaternion.Euler(0, rayIndex == 0 ? 0 : rayIndex == 1 ? -25 : 25, 0) * toward.normalized;
+                if(direction.sqrMagnitude<.1f)continue;
+                for (int mode = 0; mode < 2; mode++)
                 {
                     if (!PassagePlacementSolver.Solve(new Ray(origin, direction), (PassageDirection)mode, new PassageShape(body),
                         range, thickness, out var candidate, out _) || !Safe(candidate.ExitFeet)) continue;
@@ -116,8 +120,8 @@ namespace PulseDuel
         void ShowPortals()
         {
             RemovePortals();
-            entrance = PassageVisual.Create(round, PassagePlacementSolver.PortalCenter(plan.EntryFeet, plan.EntrySurface, plan.EntryNormal), plan.EntryNormal);
-            exit = PassageVisual.Create(round, PassagePlacementSolver.PortalCenter(plan.ExitFeet, plan.ExitSurface, plan.ExitNormal), plan.ExitNormal);
+            entrance = PassageVisual.Create(round, PassagePlacementSolver.PortalCenter(plan.EntryFeet, plan.EntrySurface, plan.EntryNormal), plan.EntryNormal,false,plan.Mode);
+            exit = PassageVisual.Create(round, PassagePlacementSolver.PortalCenter(plan.ExitFeet, plan.ExitSurface, plan.ExitNormal), plan.ExitNormal,false,plan.Mode);
             portalsUntil = Time.time + 8;
             CombatEffects.Feedback?.Burst(plan.EntrySurface, plan.EntryNormal, new Color(.6f, .3f, 1), 20);
         }

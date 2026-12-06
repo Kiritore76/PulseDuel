@@ -30,16 +30,16 @@ namespace PulseDuel.Editor
                 for(int level=0;level<3;level++)
                 {
                     float y=level*CentralTower.Storey;
-                    bool cast=PassagePlacementSolver.Solve(new Ray(new Vector3(3,y+1.6f,.5f),Vector3.up),PassageDirection.Aim,body,12,4,out var vertical,out var reason);
+                    bool cast=PassagePlacementSolver.Solve(new Ray(new Vector3(3,y+1.6f,.5f),Vector3.up),PassageDirection.Through,body,12,4,out var vertical,out var reason);
                     Check(cast && Mathf.Abs(vertical.ExitFeet.y-(y+3.24f))<.12f,"Ceiling Q reaches next floor from storey "+(level+1)+" / "+reason+" / "+vertical.ExitFeet);
                     float outside=level==0?-11:level==1?-9.3f:-7.9f;
                     cast=PassagePlacementSolver.Solve(new Ray(new Vector3(outside,y+1.5f,2.5f),Vector3.right),PassageDirection.Up,body,12,4,out var terrace,out reason);
                     Check(cast && Mathf.Abs(terrace.ExitFeet.y-(y+3.24f))<.12f && PassagePlacementSolver.StableSupport(terrace.ExitFeet,new PassageShape(body)),"Exterior Q-up reaches stable setback terrace "+(level+1)+" / "+reason+" / "+terrace.ExitFeet);
                     float start=level==0?-3.5f:level==1?-.5f:2f,z=level==0?-1:.7f;
-                    cast=PassagePlacementSolver.Solve(new Ray(new Vector3(start,y+1.5f,z),Vector3.right),PassageDirection.Opposite,body,12,4,out var through,out reason);
+                    cast=PassagePlacementSolver.Solve(new Ray(new Vector3(start,y+1.5f,z),Vector3.right),PassageDirection.Through,body,12,4,out var through,out reason);
                     Check(cast && Mathf.Abs(through.ExitFeet.y-(y+.04f))<.12f,"Thin phase partition offers same-floor shortcut "+(level+1)+" / "+reason+" / "+through.ExitFeet);
                 }
-                Check(!PassagePlacementSolver.Solve(new Ray(new Vector3(33,1.6f,-28),Vector3.right),PassageDirection.Opposite,body,12,4,out _,out _),"Arena boundary still rejects Q exits");
+                Check(!PassagePlacementSolver.Solve(new Ray(new Vector3(33,1.6f,-28),Vector3.right),PassageDirection.Through,body,12,4,out _,out _),"Arena boundary still rejects Q exits");
                 body.stepOffset=.3f; body.skinWidth=.04f;
                 var lows=new[]{new Vector3(-7.3f,.04f,2.5f),new Vector3(6.3f,3.24f,-1.4f),new Vector3(-4.7f,6.44f,.9f)};
                 for(int flight=0;flight<3;flight++)
@@ -91,7 +91,7 @@ namespace PulseDuel.Editor
                     Check(fresh.Environment.Find("Central Relay/"+CentralTower.Revision)!=null,"Fresh arena generation creates the three-storey tower");
                     for(int level=0;level<3;level++)
                     {
-                        bool solved=PassagePlacementSolver.Solve(new Ray(new Vector3(3,level*3.2f+1.6f,.5f),Vector3.up),PassageDirection.Aim,body,12,4,out var upper,out var error);
+                        bool solved=PassagePlacementSolver.Solve(new Ray(new Vector3(3,level*3.2f+1.6f,.5f),Vector3.up),PassageDirection.Through,body,12,4,out var upper,out var error);
                         Check(solved && Mathf.Abs(upper.ExitFeet.y-(level+1)*3.2f-.04f)<.12f,"Fresh arena Q ceiling route "+(level+1)+" / "+error);
                     }
                     var freshNav=freshObject.AddComponent<ArenaNavigation>(); Check(freshNav.Build(fresh.Environment),"Fresh arena navigation builds");

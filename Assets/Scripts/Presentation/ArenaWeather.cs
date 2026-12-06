@@ -27,7 +27,7 @@ namespace PulseDuel
             var shape=rain.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(72,1,64);
             var velocity=rain.velocityOverLifetime;velocity.enabled=true;velocity.space=ParticleSystemSimulationSpace.World;velocity.x=-2;velocity.y=-22;velocity.z=1;
             var collision=rain.collision;collision.enabled=true;collision.type=ParticleSystemCollisionType.World;collision.mode=ParticleSystemCollisionMode.Collision3D;collision.lifetimeLoss=1;collision.collidesWith=1;collision.quality=ParticleSystemCollisionQuality.Medium;
-            rainMaterial=new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+            rainMaterial=RuntimeMaterial.Create("RainUnlit","Universal Render Pipeline/Particles/Unlit");
             rainMaterial.SetColor("_BaseColor",new Color(.6f,.75f,.85f,.35f));rainMaterial.SetFloat("_Surface",1);rainMaterial.SetFloat("_SrcBlend",5);rainMaterial.SetFloat("_DstBlend",10);rainMaterial.SetFloat("_ZWrite",0);rainMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");rainMaterial.renderQueue=3000;
             var renderer=go.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=rainMaterial;renderer.renderMode=ParticleSystemRenderMode.Stretch;renderer.lengthScale=5;renderer.velocityScale=.06f;
             var emission=rain.emission;emission.rateOverTime=0;rain.Play();Apply(1);

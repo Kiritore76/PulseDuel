@@ -9,7 +9,7 @@ namespace PulseDuel
         readonly EnergyBoltVisual[] bolts=new EnergyBoltVisual[8];int nextBolt;
         public void Initialize(Transform muzzle,Color tint)
         {
-            nozzle=muzzle;color=tint;material=new Material(Shader.Find("Universal Render Pipeline/Unlit"));material.SetColor("_BaseColor",new Color(tint.r*1.2f,tint.g*1.2f,tint.b*1.2f,1));
+            nozzle=muzzle;color=tint;material=RuntimeMaterial.Create("EnergyUnlit","Universal Render Pipeline/Unlit");material.SetColor("_BaseColor",new Color(tint.r*1.2f,tint.g*1.2f,tint.b*1.2f,1));
             halo=new GameObject("Expanding plasma shock ring");halo.layer=2;
             halo.transform.SetParent(nozzle,false);ring=halo.AddComponent<LineRenderer>();ring.useWorldSpace=false;ring.loop=true;ring.positionCount=40;ring.widthMultiplier=.003f;ring.sharedMaterial=material;ring.shadowCastingMode=ShadowCastingMode.Off;
             for(int i=0;i<40;i++){float a=i*Mathf.PI*2/40;ring.SetPosition(i,new Vector3(Mathf.Cos(a),Mathf.Sin(a),0));}halo.SetActive(false);

@@ -14,9 +14,12 @@ namespace PulseDuel
             return angle * (crouched ? .55f : 1) * (scoped ? .25f : 1);
         }
         public static Vector3 Direction(Transform view, float degrees, Vector2 disk)
+            => Direction(view.forward,view.up,degrees,disk);
+        public static Vector3 Direction(Vector3 aim,Vector3 viewUp,float degrees,Vector2 disk)
         {
             var offset = Vector2.ClampMagnitude(disk, 1) * Mathf.Tan(Mathf.Clamp(degrees, 0, 5) * Mathf.Deg2Rad);
-            return (view.forward + view.right * offset.x + view.up * offset.y).normalized;
+            var right=Vector3.Cross(viewUp,aim).normalized;var up=Vector3.Cross(aim,right).normalized;
+            return (aim.normalized + right * offset.x + up * offset.y).normalized;
         }
     }
 }

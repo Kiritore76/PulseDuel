@@ -8,10 +8,10 @@ namespace PulseDuel
         public const float Width = 72, Depth = 64;
         public static readonly Vector3 PlayerSpawn = new Vector3(-26, .1f, -23);
         public static readonly Vector3 EnemySpawn = new Vector3(26, .1f, 23);
-        public static readonly Vector3 WestHighPoint = new Vector3(-13, 6.45f, 1.5f);
-        public static readonly Vector3 EastHighPoint = new Vector3(13, 6.45f, -1.5f);
+        public static readonly Vector3 WestHighPoint = new Vector3(-24, 2.45f, -13);
+        public static readonly Vector3 EastHighPoint = new Vector3(24, 2.45f, 13);
         public static bool ContainsFeet(Vector3 feet, float margin) =>
-            Mathf.Abs(feet.x) < Width * .5f - .5f - margin && Mathf.Abs(feet.z) < Depth * .5f - .5f - margin && feet.y >= 0 && feet.y < 12;
+            Mathf.Abs(feet.x) < Width * .5f - .5f - margin && Mathf.Abs(feet.z) < Depth * .5f - .5f - margin && feet.y >= 0 && feet.y < CentralTower.RoofHeight+3;
         public Transform Environment => transform.Find("Arena Environment");
         public Material EnemyMaterial => orange;
         public Material MetalMaterial => metal;
@@ -82,6 +82,8 @@ namespace PulseDuel
             ArenaDetailPass.Apply(root);
             ArenaGraffiti.Apply(root);
             ArenaRenderPolish.Ensure(root);
+            TacticalLayout.Ensure(root,wall,metal,cyan);
+            SurfaceSeamFix.Ensure(root);
         }
         public bool EnsureLayoutUpgrades()
         {
@@ -93,6 +95,8 @@ namespace PulseDuel
             changed |= ArenaGraffiti.Apply(Environment);
             ArenaArt.ConfigureLighting(Environment);
             changed |= ArenaRenderPolish.Ensure(Environment);
+            changed |= TacticalLayout.Ensure(Environment,wall,metal,cyan);
+            changed |= SurfaceSeamFix.Ensure(Environment);
             return changed;
         }
         void RotatedBox(string name, Transform parent, Vector3 position, Vector3 scale, float yaw)
@@ -157,25 +161,20 @@ namespace PulseDuel
             go.transform.SetParent(parent, false);
             go.transform.position = EnemySpawn;
             var collider = go.AddComponent<CapsuleCollider>();
-            collider.center = new Vector3(0, .95f, 0); collider.height = 1.9f; collider.radius = .45f;
-            Cosmetic("Body", go.transform, new Vector3(0, 1, 0), new Vector3(.75f, .85f, .5f), orange);
-            Cosmetic("Head", go.transform, new Vector3(0, 1.65f, 0), new Vector3(.55f, .4f, .45f), metal);
-            Cosmetic("Visor", go.transform, new Vector3(0, 1.65f, .235f), new Vector3(.4f, .12f, .03f), cyan);
-            Cosmetic("Left Leg", go.transform, new Vector3(-.22f, .3f, 0), new Vector3(.25f, .6f, .3f), metal);
-            Cosmetic("Right Leg", go.transform, new Vector3(.22f, .3f, 0), new Vector3(.25f, .6f, .3f), metal);
-            Cosmetic("Left Arm", go.transform, new Vector3(-.49f, 1.02f, 0), new Vector3(.22f, .65f, .3f), orange);
-            Cosmetic("Right Arm", go.transform, new Vector3(.49f, 1.02f, 0), new Vector3(.22f, .65f, .3f), orange);
+            collider.center = new Vector3(0, .95f, 0); collider.height = 1.9f; collider.radius = .36f;
+            SentinelModel.Build(go.transform, orange, metal, cyan);
+            go.transform.Find("Sentinel Armor Rig").localScale=new Vector3(.86f,1,.86f);
             WeaponModels.Build(go.transform, weapon ?? WeaponCatalog.Get(WeaponKind.Rifle), metal, cyan, false, out _, out _);
             var health = go.AddComponent<Health>();
             go.AddComponent<Armor>();
-            go.AddComponent<HitboxRig>().Initialize();
+            var hitboxes=go.AddComponent<HitboxRig>();hitboxes.Initialize();hitboxes.SetHorizontalScale(.86f);
             go.AddComponent<EnemyHitFeedback>();
             return health;
         }
-        public Rifle CreateRifle(FirstPersonController player, WeaponDefinition weapon = null)
+        public Rifle CreateRifle(FirstPersonController player, WeaponDefinition weapon = null, bool compactMelee=false)
         {
             weapon = weapon ?? WeaponCatalog.Get(WeaponKind.Rifle);
-            var model = WeaponModels.Build(player.View.transform, weapon, metal, cyan, true, out var muzzle, out var flash);
+            var model = WeaponModels.Build(player.View.transform, weapon, metal, cyan, true, out var muzzle, out var flash,compactMelee);
             var rifle = player.gameObject.AddComponent<Rifle>();
             rifle.Initialize(player, model, muzzle, flash, weapon);
             return rifle;
@@ -190,3 +189,4 @@ namespace PulseDuel
         }
     }
 }
+

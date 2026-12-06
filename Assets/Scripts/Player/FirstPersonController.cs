@@ -17,9 +17,10 @@ namespace PulseDuel
         [SerializeField] float crouchEyeHeight = .85f;
         [SerializeField, Range(.03f, .3f)] float stanceSmoothTime = .09f;
         [SerializeField, Range(.01f, .2f)] float stepSmoothTime = .055f;
-        [SerializeField, Range(.05f, .4f)] float recoilReturnTime = .18f;
-        [SerializeField] float maximumRecoilPitch = 2.5f;
-        [SerializeField] float maximumRecoilYaw = .45f;
+        [SerializeField, Range(.05f, .4f)] float recoilReturnTime = .32f;
+        [SerializeField] float maximumRecoilPitch = 8.5f;
+        [SerializeField] float maximumRecoilYaw = 1.3f;
+        [SerializeField, Range(0,1)] float cameraRecoilShare = .55f;
         public bool IsCrouching { get; private set; }
         public float StandingHeight => standingHeight;
         public Camera View { get; private set; }
@@ -30,16 +31,35 @@ namespace PulseDuel
         bool lookWasActive, wasGrounded;
         Vector2 recoil, recoilVelocity;
         public Vector2 RecoilOffset => recoil;
+        float CameraRecoilShare => GetComponentInParent<RoundManager>()?.Weapon?.IsScoped==true || GetComponent<VoidPassage>()?.IsAiming==true?1:cameraRecoilShare;
+        // 镜头和漂移准星共同分摊同一份后坐力；开镜时镜片准线居中，由镜头承担全部偏移。
+        public Ray AimRay
+        {
+            get
+            {
+                float remaining=1-CameraRecoilShare;
+                var direction=View.transform.rotation*Quaternion.Euler(-recoil.y*remaining,recoil.x*remaining,0)*Vector3.forward;
+                return new Ray(View.transform.position,direction.normalized);
+            }
+        }
+        public Vector2 AimViewport
+        {
+            get { var p=View.WorldToViewportPoint(View.transform.position+AimRay.direction*10);return new Vector2(p.x,p.y); }
+        }
         public bool CanControl { get; set; } = true;
         public bool IsInTransit { get; private set; }
+        public bool IsClimbing { get; private set; }
         public float PlanarSpeed { get; private set; }
-        public float WalkSpeed => walkSpeed;
-        public float SprintSpeed => sprintSpeed;
+        public float EquipmentSpeed => GetComponentInParent<RoundManager>()?.Weapon?.Definition.MoveMultiplier ?? 1;
+        public float WalkSpeed => walkSpeed * EquipmentSpeed;
+        public float SprintSpeed => sprintSpeed * EquipmentSpeed;
 
         public void Initialize(Camera camera)
         {
             View = camera;
             controller = GetComponent<CharacterController>();
+            // 极高帧率下位移仍应参与接地检测，避免小于默认阈值的 Move 被跳过。
+            controller.minMoveDistance = 0;
             standingHeight = controller.height;
             standingEye = View.transform.localPosition.y;
             eyeHeight = standingEye;
@@ -61,13 +81,17 @@ namespace PulseDuel
             transform.Rotate(Vector3.up, look.x);
             pitch = Mathf.Clamp(pitch - look.y, -pitchLimit, pitchLimit);
             ApplyLookRotation();
-            if (controller.isGrounded && verticalSpeed < 0) verticalSpeed = -2;
-            if (FpsInput.Jump && controller.isGrounded)
+            if (IsClimbing) return;
+            if(FpsInput.Jump && FpsInput.Move.y>.1f && GetComponent<LedgeClimber>()?.TryBegin()==true)return;
+            bool grounded=controller.isGrounded || verticalSpeed<=0 && Physics.Raycast(transform.position+Vector3.up*.1f,
+                Vector3.down,out var ground,.22f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) && ground.normal.y>.7f;
+            if (grounded && verticalSpeed < 0) verticalSpeed = -2;
+            if (FpsInput.Jump && grounded)
                 verticalSpeed = Mathf.Sqrt(-2 * gravity * jumpHeight);
             verticalSpeed += gravity * Time.deltaTime;
             var input = FpsInput.Move;
             var move = (transform.right * input.x + transform.forward * input.y) *
-                (IsCrouching ? crouchSpeed : FpsInput.Sprint ? sprintSpeed : walkSpeed);
+                (IsCrouching ? crouchSpeed * EquipmentSpeed : FpsInput.Sprint ? SprintSpeed : WalkSpeed);
             var beforeMove = transform.position;
             var collisions = controller.Move((move + Vector3.up * verticalSpeed) * Time.deltaTime);
             PlanarSpeed = Vector3.ProjectOnPlane(transform.position - beforeMove, Vector3.up).magnitude / Mathf.Max(.0001f, Time.deltaTime);
@@ -101,7 +125,7 @@ namespace PulseDuel
         }
         public bool SetCrouching(bool crouch)
         {
-            if (IsInTransit) return false;
+            if (IsInTransit || IsClimbing) return false;
             if (controller == null || crouch == IsCrouching) return IsCrouching == crouch;
             if (!crouch)
             {
@@ -124,6 +148,15 @@ namespace PulseDuel
             PlanarSpeed = 0;
             verticalSpeed = 0; groundVelocity = 0; eyeVelocity = 0;
         }
+        public void BeginClimb()
+        { IsClimbing = true; controller.enabled = false; PlanarSpeed = 0; verticalSpeed = 0; }
+        public void MoveOnRope(Vector3 feet)
+        {
+            transform.position = feet; groundHeight = feet.y; groundVelocity = 0;
+            View.transform.localPosition = Vector3.up * eyeHeight;
+        }
+        public void EndClimb()
+        { IsClimbing = false; Teleport(transform.position, transform.forward); }
         public void MoveInTransit(Vector3 feet, Quaternion rotation)
         {
             if (!IsInTransit) return;
@@ -149,7 +182,7 @@ namespace PulseDuel
         }
         void ApplyLookRotation()
         {
-            View.transform.localRotation = Quaternion.Euler(Mathf.Clamp(pitch - recoil.y, -pitchLimit, pitchLimit), recoil.x, 0);
+            View.transform.localRotation = Quaternion.Euler(Mathf.Clamp(pitch - recoil.y*CameraRecoilShare, -pitchLimit, pitchLimit), recoil.x*CameraRecoilShare, 0);
         }
         public void AddRecoil(float degrees, float sideways = 0)
         {

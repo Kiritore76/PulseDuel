@@ -21,6 +21,8 @@ namespace PulseDuel
         public static bool Jump => Keyboard.current?.spaceKey.wasPressedThisFrame ?? false;
         public static bool Reload => Keyboard.current?.rKey.wasPressedThisFrame ?? false;
         public static bool Pause => Keyboard.current?.escapeKey.wasPressedThisFrame ?? false;
+        public static bool SwitchWeapon => Mathf.Abs(Mouse.current?.scroll.ReadValue().y ?? 0) > .01f;
+        public static bool Fullscreen => Keyboard.current?.f11Key.wasPressedThisFrame ?? false;
         public static bool Fire => Mouse.current?.leftButton.isPressed ?? false;
         public static bool FirePressed => Mouse.current?.leftButton.wasPressedThisFrame ?? false;
         public static bool Aim => Mouse.current?.rightButton.isPressed ?? false;
