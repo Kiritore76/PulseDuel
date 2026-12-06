@@ -47,3 +47,27 @@ Desktop.ini
 
 # Local document generation intermediates
 /tmp/
+
+# ---- Unity 生成目录（不纳入版本管理）----
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]serSettings/
+/[Bb]uild/
+/[Bb]uilds/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# ---- IDE / 工程生成文件 ----
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.opendb
+.vsconfig
+
+# ---- 本地工作产物 ----
+.upgrade-backups/
+.codex-checks/

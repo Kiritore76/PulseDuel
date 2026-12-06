@@ -28,6 +28,8 @@ namespace PulseDuel
         {
             arena = GetComponent<ArenaBuilder>();
             arena.BuildEnvironment();
+            if(GetComponent<WeaponExposureGuard>()==null)gameObject.AddComponent<WeaponExposureGuard>();
+            if(GetComponent<ArenaWeather>()==null)gameObject.AddComponent<ArenaWeather>();
             navigation = gameObject.AddComponent<ArenaNavigation>();
             if (!navigation.Build(arena.Environment)) SetupError = "Navigation setup failed. Check Unity Console.";
             hud = gameObject.AddComponent<GameHud>();
@@ -139,3 +141,5 @@ namespace PulseDuel
         }
     }
 }
+
+

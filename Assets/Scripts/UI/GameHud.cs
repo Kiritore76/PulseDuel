@@ -84,7 +84,7 @@ namespace PulseDuel
             ImageRect("Scope Horizontal", scope.transform, new Vector2(.5f, .5f), new Vector2(-220, -1), new Vector2(440, 2), Color.black);
             ImageRect("Scope Vertical", scope.transform, new Vector2(.5f, .5f), new Vector2(-1, -220), new Vector2(2, 440), Color.black);
             var scopeLabel = Label("Scope Label", scope.transform, new Vector2(.5f, .5f), new Vector2(30, -60), new Vector2(200, 40), 16, TextAnchor.MiddleLeft);
-            scopeLabel.text = "PULSE OPTICS / 3x";
+            scopeLabel.text = "PULSE OPTICS / 3x"; scope.AddComponent<ScopeOverlay>();
             damageTint = ImageRect("Damage Tint", parent, Vector2.zero, Vector2.zero, Vector2.zero, Color.clear);
             Stretch(damageTint.rectTransform);
             BuildVignette();
@@ -254,3 +254,4 @@ namespace PulseDuel
         }
     }
 }
+

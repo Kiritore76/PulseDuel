@@ -46,7 +46,9 @@ namespace PulseDuel
         GameObject flash;
         float nextShot, reloadEnd, flashEnd, acceptInputAfter, nextEmptyClick;
         bool awaitingTriggerRelease = true;
-        int recoilShotIndex;
+        RoundManager roundGame; bool pendingSlash, resolvingSlash; float slashStarted = -10;
+        EnergyShotFx shotFx; EquipmentMotion equipmentMotion;
+        int recoilShotIndex; Vector3 kick, kickVelocity; float motionPhase; 
 
         public void Initialize(FirstPersonController owner, Transform weaponModel, Transform muzzlePoint, GameObject muzzleFlash,
             WeaponDefinition definition = null)
@@ -54,9 +56,10 @@ namespace PulseDuel
             weaponKind = definition?.Kind ?? WeaponKind.Rifle;
             magazineSize = Definition.Magazine; initialReserve = Definition.Reserve; damage = Definition.Damage;
             shotsPerSecond = Definition.Rate; reloadSeconds = Definition.ReloadTime; range = Definition.Range; recoilDegrees = Definition.Recoil;
-            player = owner; model = weaponModel; muzzle = muzzlePoint; flash = muzzleFlash;
+            roundGame=owner.GetComponentInParent<RoundManager>(); player = owner; model = weaponModel; muzzle = muzzlePoint; flash = muzzleFlash;
             passage = owner.GetComponent<VoidPassage>();
-            restPosition = model.localPosition;
+            restPosition = model.localPosition; equipmentMotion=model.gameObject.AddComponent<EquipmentMotion>(); equipmentMotion.Initialize(model.GetComponent<EquipmentModel>(),this,owner); shotFx=model.gameObject.AddComponent<EnergyShotFx>();shotFx.Initialize(muzzle,model.GetComponent<EquipmentModel>().EnergyColor);
+            
             Ammo = magazineSize; Reserve = initialReserve;
             // 玩家与第一人称武器在 Ignore Raycast 层，避免射线命中自己。
             // 菜单点击不应同时变成第一发子弹。
@@ -66,8 +69,22 @@ namespace PulseDuel
         {
             if (model == null) return;
             if (!CanFire || Time.unscaledTime >= flashEnd) flash.SetActive(false);
-            model.localPosition = Vector3.Lerp(model.localPosition, restPosition, 15 * Time.deltaTime);
-            model.localRotation = Quaternion.Slerp(model.localRotation, Quaternion.identity, 15 * Time.deltaTime);
+                                    if(!CanFire && (roundGame==null || !roundGame.Paused)) pendingSlash=false;
+            if(pendingSlash && CanFire && Time.time>=slashStarted+.16f) { pendingSlash=false; resolvingSlash=true; TryShoot(); resolvingSlash=false; }
+
+            float swing=0;
+            float dt=Time.deltaTime;
+            player.View.fieldOfView=Mathf.Lerp(player.View.fieldOfView, IsScoped?25:75, 1-Mathf.Exp(-18*dt));
+            model.gameObject.SetActive(!IsScoped);
+            motionPhase += player.PlanarSpeed * dt * 1.9f;
+            float movement=Mathf.Clamp01(player.PlanarSpeed/6);
+            var look=player.CanControl?Vector2.ClampMagnitude(FpsInput.Look,15):Vector2.zero;
+            var bob=new Vector3(Mathf.Sin(motionPhase)*.008f,Mathf.Cos(motionPhase*2)*.006f,0)*movement;
+            kick=Vector3.SmoothDamp(kick,Vector3.zero,ref kickVelocity,.085f,Mathf.Infinity,dt);
+            float reloadTilt=IsReloading?Mathf.Sin(ReloadProgress*Mathf.PI):0;
+            var targetPose=restPosition+bob+kick+new Vector3(-swing*.25f,swing*.11f,-swing*.06f)+new Vector3(-look.x*.0006f,-look.y*.0005f-reloadTilt*.12f,0);
+            model.localPosition=Vector3.Lerp(model.localPosition,targetPose,1-Mathf.Exp(-22*dt));
+            model.localRotation = Quaternion.Slerp(model.localRotation, Quaternion.Euler(reloadTilt*16-look.y*.08f+swing*65,-look.x*.08f-swing*50,-reloadTilt*22-Mathf.Sin(motionPhase)*movement*.7f-swing*60), 15 * Time.deltaTime);
             SetScoped(CanFire && player.CanControl && Cursor.lockState == CursorLockMode.Locked &&
                 !IsReloading && FpsInput.Aim);
             if (!CanFire || player == null) return;
@@ -105,7 +122,7 @@ namespace PulseDuel
         }
         public bool TryShoot()
         {
-            if (!CanFire || IsReloading || Time.time < nextShot || player == null) return false;
+            if (!CanFire || IsReloading || !resolvingSlash && Time.time < nextShot || player == null) return false;
             if (!Definition.IsMelee && Ammo <= 0)
             {
                 if (Time.time >= nextEmptyClick)
@@ -115,8 +132,10 @@ namespace PulseDuel
                 }
                 return false;
             }
+                        if(Definition.IsMelee && !resolvingSlash)
+            { pendingSlash=true; slashStarted=Time.time; equipmentMotion.Slash(); nextShot=Time.time+1/shotsPerSecond; return true; }
             if (!Definition.IsMelee) Ammo--;
-            nextShot = Time.time + 1 / shotsPerSecond;
+            if(!resolvingSlash) nextShot = Time.time + 1 / shotsPerSecond;
             LastShotSpreadAngle = CurrentSpreadAngle;
             LastShotDirection = WeaponSpread.Direction(player.View.transform, LastShotSpreadAngle,
                 LastShotSpreadAngle > 0 ? UnityEngine.Random.insideUnitCircle : Vector2.zero);
@@ -129,6 +148,7 @@ namespace PulseDuel
             if (collided)
             {
                 end = hit.point;
+                if (!Definition.IsMelee) CombatEffects.BulletMark(hit);
                 var target = hit.collider.GetComponentInParent<Health>();
                 hitEnemy = target != null && !target.IsDead;
                 float before = hitEnemy ? target.Current : 0;
@@ -136,7 +156,6 @@ namespace PulseDuel
                 var region = Hitbox.RegionOf(hit.collider);
                 hit.collider.GetComponentInParent<IDamageable>()?.TakeDamage(Hitbox.ScaleDamage(hit.collider, damage));
                 CombatEffects.Impact(hit.point, hit.normal, hitEnemy, armorBefore > 0);
-                if (!Definition.IsMelee) CombatEffects.BulletMark(hit);
                 if (hitEnemy)
                 {
                     float armorDamage = armorBefore - (target.Shield != null ? target.Shield.Current : 0);
@@ -148,15 +167,15 @@ namespace PulseDuel
             }
             if (!Definition.IsMelee)
             {
-                CombatEffects.Tracer(muzzle.position, end, new Color(.1f, .85f, 1));
+                CombatEffects.Tracer(muzzle.position, end, model.GetComponent<EquipmentModel>().EnergyColor); shotFx.Fire(end);
                 flash.SetActive(true); flashEnd = Time.unscaledTime + .045f;
                 flash.transform.localRotation = Quaternion.Euler(0, 0, (Ammo % 3) * 45);
             }
-            else model.localRotation = Quaternion.Euler(-20, -35, 35);
+            else kick += new Vector3(-.015f,.02f,0);
             if (!Definition.IsMelee) model.localRotation = Quaternion.Euler(-Mathf.Min(4, recoilDegrees * 4),
                 Mathf.Sin((recoilShotIndex + 1) * 2.1f) * .35f, 0);
-            model.localPosition = restPosition + Vector3.back * .055f;
-            player.AddRecoil(recoilDegrees, Mathf.Sin(++recoilShotIndex * 2.1f) * recoilDegrees * .18f);
+            kick += Vector3.back * .035f; kickVelocity += new Vector3(0,.025f,-.15f);
+            if(!Definition.IsMelee) player.AddRecoil(recoilDegrees, Mathf.Sin(++recoilShotIndex * 2.1f) * recoilDegrees * .18f);
             CombatEffects.Shot(Definition.Kind, muzzle.position, false);
             Shot?.Invoke(hitEnemy);
             return true;
@@ -164,13 +183,19 @@ namespace PulseDuel
         public void SetScoped(bool scoped)
         {
             IsScoped = scoped && Definition != null && Definition.Kind == WeaponKind.Sniper && CanFire && !IsReloading;
-            if (player != null) player.View.fieldOfView = IsScoped ? 25 : 75;
+            if (player != null && !CanFire) player.View.fieldOfView = 75;
         }
         public void StopCombat()
         {
-            CanFire = false; IsReloading = false;
+            CanFire = false; IsReloading = false; pendingSlash=false;
             SetScoped(false);
             if (flash != null) flash.SetActive(false);
         }
     }
 }
+
+
+
+
+
+

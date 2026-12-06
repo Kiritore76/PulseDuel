@@ -22,8 +22,8 @@ namespace PulseDuel
             for (int i = 0; i < renderers.Length; i++)
             {
                 var material = renderers[i].sharedMaterial;
-                baseColors[i] = material.GetColor("_BaseColor");
-                emissions[i] = material.GetColor("_EmissionColor");
+                baseColors[i] = material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") : material.HasProperty("_Color") ? material.GetColor("_Color") : Color.white;
+                emissions[i] = material.HasProperty("_EmissionColor") ? material.GetColor("_EmissionColor") : Color.black;
             }
         }
         void OnEnable() { health.Damaged += OnDamaged; health.Died += OnDeath; }
@@ -63,3 +63,4 @@ namespace PulseDuel
         }
     }
 }
+

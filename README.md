@@ -206,3 +206,23 @@ AI 现在也会主动使用 Q：发现玩家后比较普通寻路与穿墙/向�
 现有记录 `tower-passage-checks.txt`、`void-passage-checks.txt`、`bullet-mark-checks.txt` 均为 `RESULT: PASS`，覆盖三层楼的 Q 路径、实际角色爬楼、AI 到达各层/屋顶/天桥、旧场景及新生成场景、Q/E 跨帧输入与技能生命周期、400 次命中复用 128 个弹孔对象，以及实际 URP Shader 渲染。报告位于 `.codex-checks/`。`Tools/Verify-Compile.ps1` 的 Runtime/Editor 编译检查通过；这些结果不代表整机帧率基准或 Windows 独立构建验收。
 
 当前使用 Unity URP 提供的渲染能力及项目自定义 Shader。距离雾不等于体积光散射，Bloom 不替代真实间接照明；Cubemap 为程序化静态环境，通道尚不显示另一端实时画面，弹孔为视觉贴花而非几何破坏，也没有实现完整实时 GI、SSRT 或光线追踪。
+
+## 天空天气与武器升级
+停止旧 Play 后重新运行。F6 切换晴天/阴天/雨天/雾天，默认每120秒轮换；新模型、圆形狙击镜、弹匣取出插入、拉机柄与左右近战劈砍自动应用。详情见 [WEATHER-AND-EQUIPMENT.md](WEATHER-AND-EQUIPMENT.md)。编译与独立副本 Play Mode 专项验证通过；长时间试玩、屋内雨滴遮挡和独立构建待验收。
+
+## 科幻能量武器
+已加入真实枪口通孔、加速线圈、分层机匣、能量核心弹匣、全枪能量流动 Shader 与放电脉冲。停止旧 Play 后重新运行生效。说明与限制见 [ENERGY-WEAPONS.md](ENERGY-WEAPONS.md)，预览与专项测试结果在 .codex-checks/energy-weapons/。
+
+流线武器更新：保留能量效果，移除悬浮前准星，主枪体改为曲面，狙击镜缩至78%，换弹抛弃旧匣后插入新匣，并加入能量冲击环与弹包特效。编译与独立 Play Mode 专项验证通过。详见 [STREAMLINE-WEAPONS.md](STREAMLINE-WEAPONS.md)。
+
+武器 HDR 白屏修复：已添加运行时 Bloom 亮度上限与能量/枪口亮度保护。必须退出旧 Play 后重新进入才能应用。DX11 的五武器 HDR 回归检查通过，DX12 运行检查未完成，详见 [EXPOSURE-FIX.md](EXPOSURE-FIX.md)。
+
+五种武器独立轮廓更新：参考 AWP、沙漠之鹰、M4A4、MP5 和武士刀，重新生成窄机匣、切面外形与封闭连接，保留能量和换弹效果。停止 Play 后重新进入生效。结构检查、15张多角度预览和五武器 DX11 HDR 回归通过，详情见 [SIGNATURE-WEAPONS.md](SIGNATURE-WEAPONS.md)。
+
+武器机械细节更新：第一人称模型放大10%，补充镜筒、机匣、瞄具、护木、操作件和能量弹匣细节，并加强武器专用补光。编译、15张模型预览、Play Mode 专项检查及五种武器 DX11 HDR 检查通过，详见 [WEAPON-DETAILS.md](WEAPON-DETAILS.md)。
+
+分类弹匣与能量细节：AWP短盒匣、M4弧形匣、MP5细长弯匣、手枪握把内插匣；重构手枪连续握把与护圈，增加能量母线与百叶，并沿握把轴线取匣。编译、模型结构、四枪换弹阶段与五武器HDR回归通过，详见 [MAGAZINE-AND-ENERGY.md](MAGAZINE-AND-ENERGY.md)。
+
+参考枪型结构更新：分别调整握把与肩托、增加通孔能量制退器及顶部导能线，缩短手枪握把并同步弹匣；四种枪械第一人称尺寸较上一版增加约12%，世界模型增加10%。编译、模型结构、四枪换弹和五武器DX11 HDR检查通过，详见 [REFERENCE-FURNITURE.md](REFERENCE-FURNITURE.md)。
+
+枪械比例细化：狙击镜直径缩小18%、长度缩短10%，手枪上部压低18%并保留圆形枪口；补充步枪顶部机械与能量结构，修复冲锋枪灯条悬空。编译、模型结构、四枪换弹和五武器DX11 HDR检查通过，详见 [PROFILE-REFINEMENT.md](PROFILE-REFINEMENT.md)。
