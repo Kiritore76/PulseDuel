@@ -13,6 +13,7 @@ namespace PulseDuel.Editor
         const string Pending="PulseDuel.CombatPressure";static readonly List<string> results=new List<string>();
         static RoundManager game;static EnemyAI ai;static int phase,shots,trial,wins,hits;static float until,nextShot,started,zmin,zmax;static double deadline,pauseUntil;
         static Vector2 recoil;static GameObject wall;static UnityEngine.Random.State randomState;
+        static Vector3 previousPosition,pausePosition;static float legDistance,longestLeg;static int lastSign,reversals;
         static CombatPressureCheck(){EditorApplication.playModeStateChanged+=s=>{if(s==PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(Pending,false)){results.Clear();phase=0;shots=0;trial=0;wins=0;deadline=EditorApplication.timeSinceStartup+100;randomState=UnityEngine.Random.state;EditorApplication.update+=Tick;}if(s==PlayModeStateChange.ExitingPlayMode)EditorApplication.update-=Tick;};}
         [MenuItem("Pulse Duel/Run Recoil and Aggressive Robot Check")]
         public static void Run(){if(EditorApplication.isPlaying)return;PulseDuelSceneTool.CreateOrOpen();SessionState.SetBool(Pending,true);EditorApplication.isPlaying=true;}
@@ -95,12 +96,50 @@ namespace PulseDuel.Editor
                 }
                 else if(phase==8)
                 {
-                    if(Time.unscaledTime<until)return;Check(ai.Ammo==shots,"Robot stops shooting after player death");Setup();Check(game.Player.RecoilOffset==Vector2.zero && ai.Ammo==ai.Definition.Magazine,"Restart resets recoil and robot ammunition");Finish(null);
+                    if(Time.unscaledTime<until)return;Check(ai.Ammo==shots,"Robot stops shooting after player death");Setup();Check(game.Player.RecoilOffset==Vector2.zero && ai.Ammo==ai.Definition.Magazine,"Restart resets recoil and robot ammunition");
+                    // 暂停射击以单独测量连续横移，不改变运行时 AI 的准度或伤害。
+                    typeof(EnemyAI).GetField("nextShot",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(ai,float.MaxValue);
+                    UnityEngine.Random.InitState(713);ai.CombatEnabled=true;previousPosition=ai.transform.position;
+                    zmin=zmax=previousPosition.z;legDistance=longestLeg=0;lastSign=reversals=0;until=Time.time+6;phase=9;
+                }
+                else if(phase==9)
+                {
+                    var position=ai.transform.position;var delta=position-previousPosition;delta.y=0;
+                    if(Mathf.Abs(delta.z)>.001f)
+                    {
+                        int sign=delta.z>0?1:-1;
+                        if(lastSign!=0 && lastSign!=sign){longestLeg=Mathf.Max(longestLeg,legDistance);legDistance=0;reversals++;}
+                        lastSign=sign;legDistance+=delta.magnitude;
+                    }
+                    previousPosition=position;zmin=Mathf.Min(zmin,position.z);zmax=Mathf.Max(zmax,position.z);
+                    CheckOnMesh();if(Time.time<until)return;
+                    longestLeg=Mathf.Max(longestLeg,legDistance);
+                    Check(zmax-zmin>3.5f && longestLeg>3.5f,"Robot travels broad lateral legs instead of short stationary shuffles");
+                    Check(reversals>=2 && reversals<12,"Robot changes sides repeatedly without frame-by-frame edge jitter");
+                    Check(ai.Ammo==ai.Definition.Magazine && game.PlayerHealth.TotalDurability==200,"Movement measurement isolates strafing from shooting");
+                    results.Add("MEASURE: lateral span="+(zmax-zmin).ToString("0.00")+"m, longest leg="+longestLeg.ToString("0.00")+"m, reversals="+reversals);
+                    game.TogglePause();pausePosition=ai.transform.position;pauseUntil=EditorApplication.timeSinceStartup+.25;phase=10;
+                }
+                else if(phase==10)
+                {
+                    if(EditorApplication.timeSinceStartup<pauseUntil)return;
+                    Check(Vector3.Distance(ai.transform.position,pausePosition)<.001f,"Pause freezes an actively strafing robot");
+                    game.TogglePause();game.EnemyHealth.TakeDamage(1000);pausePosition=ai.transform.position;until=Time.time+.25f;phase=11;
+                }
+                else if(phase==11)
+                {
+                    if(Time.time<until)return;
+                    Check(game.EnemyHealth.IsDead && Vector3.Distance(ai.transform.position,pausePosition)<.001f,"Death stops wide strafing immediately");Finish(null);
                 }
             }
             catch(Exception e){Finish(e);}
         }
         static void OnHit(HitFeedback hit){if(hit.Target==game.EnemyHealth)hits++;}
+        static void CheckOnMesh()
+        {
+            if(!ai.GetComponent<NavMeshAgent>().isOnNavMesh || Mathf.Abs(ai.transform.position.y)>.2f)
+                throw new InvalidOperationException("Wide strafe left the arena ground navigation");
+        }
         static void Finish(Exception e)
         {
             EditorApplication.update-=Tick;SessionState.SetBool(Pending,false);UnityEngine.Random.state=randomState;if(game!=null && game.Weapon!=null)game.Weapon.TargetHit-=OnHit;if(wall!=null)UnityEngine.Object.DestroyImmediate(wall);

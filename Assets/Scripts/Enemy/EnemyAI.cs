@@ -14,7 +14,9 @@ namespace PulseDuel
         [SerializeField] float aimSpread = .8f;
         [SerializeField,Range(0,1)] float headshotChance=.1f;
         [SerializeField,Min(.05f)] float reactionTime=.28f;
-        [SerializeField,Min(0)] float strafeSpeed=3.2f;
+        [SerializeField,Min(0)] float strafeSpeed=4.4f;
+        [SerializeField,Min(.5f)] float minimumStrafeDistance=4f;
+        [SerializeField,Min(.5f)] float maximumStrafeDistance=6.5f;
         public float StrafeSpeed=>strafeSpeed;
         public EnemyState State { get; private set; }
         bool combatEnabled = true;
@@ -37,7 +39,7 @@ namespace PulseDuel
         float nextShot, nextPath, reloadEnd;
         bool alerted;
         bool hadContact;
-        float strafeSign=1,nextStrafeChange;
+        float strafeSign=1,strafeRemaining,nextStrafeRetry;
         Transform targetHead,targetTorso;
         Vector3 trackedTarget;
         public void Initialize(FirstPersonController controller, Health playerHealth, WeaponDefinition definition = null)
@@ -92,6 +94,7 @@ namespace PulseDuel
             else
             {
                 State = EnemyState.Chase;
+                strafeRemaining=0;
                 hadContact=false;
                 agent.isStopped = false;
                 // 失去视线时靠近目标，避免在掩体另一侧过早停止。
@@ -123,12 +126,26 @@ namespace PulseDuel
         }
         void Strafe()
         {
-            if(agent.isOnOffMeshLink || Time.deltaTime<=0)return;
-            if(Time.time>=nextStrafeChange){strafeSign=-strafeSign;nextStrafeChange=Time.time+Random.Range(.65f,1.15f);}
-            var movement=transform.right*(strafeSign*strafeSpeed*Time.deltaTime);
-            if(NavMesh.Raycast(transform.position,transform.position+movement.normalized*.8f,out _,NavMesh.AllAreas))
-            {strafeSign=-strafeSign;movement=-movement;}
-            if(!NavMesh.Raycast(transform.position,transform.position+movement,out _,NavMesh.AllAreas))agent.Move(movement);
+            if(agent.isOnOffMeshLink || Time.deltaTime<=0 || strafeSpeed<=0 || Time.time<nextStrafeRetry)return;
+            // 用单次横移路程控制幅度，避免短计时器让机器人原地左右抖动。
+            if(strafeRemaining<=.01f)ChangeStrafeDirection();
+            float step=Mathf.Min(strafeSpeed*Time.deltaTime,strafeRemaining);
+            var sideways=Vector3.ProjectOnPlane(transform.right,Vector3.up).normalized*strafeSign;
+            if(StrafeBlocked(sideways,step))
+            {
+                ChangeStrafeDirection();sideways=-sideways;
+                // 两侧都堵住时短暂等待，让追击/寻路处理位置，不逐帧反向抖动。
+                if(StrafeBlocked(sideways,step)){nextStrafeRetry=Time.time+.2f;return;}
+            }
+            agent.Move(sideways*step);
+            strafeRemaining-=step;
+        }
+        bool StrafeBlocked(Vector3 direction,float step) => NavMesh.Raycast(transform.position,
+            transform.position+direction*Mathf.Max(.65f,step),out _,agent.areaMask);
+        void ChangeStrafeDirection()
+        {
+            strafeSign=-strafeSign;
+            strafeRemaining=Random.Range(Mathf.Max(.5f,minimumStrafeDistance),Mathf.Max(minimumStrafeDistance,maximumStrafeDistance));
         }
         void Fire()
         {
